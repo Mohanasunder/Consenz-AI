@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://applexus.com/sdlc/schemas/test-lock.schema.json",
+  "title": "Lock manifest (.sdlc/test-lock.json)",
+  "description": "Hashes of every locked test file and of the enforcement files, verified by CI on every push and at merge. Written only by the orchestrator at a test gate (additions), at a logged unlock (removals and later re-locks) and at acceptance of Task 0 or Adoption Task 0 (enforcement files). CI accepts a hash change only when it matches an unlock in events.json. At merge the orchestrator three-way merges this file against the merge base: removals under a logged authority stay removed, additions are united, a file whose hash changed on both sides needs an unlock; it never re-hashes. Journey helpers (tests/journey/helpers/) and unit tests are never listed. One file per repository that holds locked tests: in the one-repository layout, .sdlc/ of that repository; in the split layout, each code repository has its own .sdlc/ holding only test-lock.json and pending.json for its own tests, checked by its own CI, and the product repository's file covers the journey tests in its tests/journey/. The test lifecycle rules apply per repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "hash_algorithm", "files", "enforcement_files", "updated_at", "updated_by"],
+  "properties": {
+    "schema_version": { "type": "string", "description": "Version of this schema the file conforms to.", "const": "1.0" },
+    "hash_algorithm": { "type": "string", "description": "Algorithm used for every hash in this file.", "enum": ["sha256"] },
+    "files": {
+      "type": "array",
+      "description": "Locked test files, one entry per file. A file holding several tests lists all their IDs; an unlock of one ID removes the whole file entry until re-approval re-locks it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "hash", "level", "test_ids", "locked_at", "locked_by_card"],
+        "properties": {
+          "path": { "type": "string", "description": "Repository path under tests/acceptance, tests/contract, tests/journey (not helpers/), tests/nfr or tests/characterization." },
+          "hash": { "type": "string", "description": "Hex digest of the file content at approval.", "pattern": "^[a-f0-9]{64}$" },
+          "level": {
+            "type": "string",
+            "description": "Test level from the Test lifecycle table; unit is never locked.",
+            "enum": ["acceptance", "contract", "journey", "nfr", "characterization"]
+          },
+          "test_ids": {
+            "type": "array",
+            "description": "IDs the file holds: TC-nnn.n (TC-nnn.na for a regression test), CT-nn, JT-Fnn-Rn (JT-Fnn-MVP), NFR-nn, CH-nnn (characterization).",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^(TC-[0-9]{3,}\\.[0-9]+[a-z]?|CT-[0-9]{2,}|JT-F[0-9]{2,}-(MVP|R[0-9]+)|NFR-[0-9]{2,}|CH-[0-9]{3,})$" }
+          },
+          "locked_at": { "type": "string", "description": "events.json event ID of the test gate (or re-approval) that locked this hash.", "pattern": "^EV-[0-9]{5}$" },
+          "locked_by_card": { "type": "string", "description": "Card whose test gate locked the file. Informational: it is not the pending owner, which is never stored.", "pattern": "^TASK-(H-)?[0-9]{3,}$" },
+          "approver": { "type": "string", "description": "Who approved at that gate: a human name, or 'reviewer-agent' for low-tier acceptance tests and generated contract tests." },
+          "approver_kind": { "type": "string", "description": "human or reviewer-agent.", "enum": ["human", "reviewer-agent"] },
+          "relock_of": { "type": "string", "description": "When this entry re-locks a file after an unlock, the unlock event ID.", "pattern": "^EV-[0-9]{5}$" },
+          "derived_from": {
+            "type": "array",
+            "description": "Spec IDs the tests derive from: AC-nnn.n, CT-nn (D13), F-nn, NFR-nn, or a file:line citation for characterization.",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "enforcement_files": {
+      "type": "array",
+      "description": "The CI workflow steps that check locks, pending status and .sdlc/, and the optional hook. Added on acceptance of Task 0 or Adoption Task 0, recorded in D24, and changed only through the unlock procedure.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "hash", "role", "locked_at", "locked_by_card"],
+        "properties": {
+          "path": { "type": "string", "description": "Repository path of the enforcement file." },
+          "hash": { "type": "string", "description": "Hex digest at lock time.", "pattern": "^[a-f0-9]{64}$" },
+          "role": { "type": "string", "description": "What the file enforces: ci-lock-check for the sdlc-checks workflow (it runs every check), nightly-job for the nightly workflow, integration-pipeline for the split layout integration workflow, ci-check-script for .methodology/ci/sdlc-check.mjs and its lib/ files; ci-pending-check and ci-sdlc-identity-check for projects that split the checks into separate files; pre-commit-hook for the optional hook.", "enum": ["ci-lock-check", "ci-pending-check", "ci-sdlc-identity-check", "ci-check-script", "integration-pipeline", "pre-commit-hook", "nightly-job"] },
+          "locked_at": { "type": "string", "description": "Acceptance event ID of Task 0 or Adoption Task 0, or the re-approval event after an unlock.", "pattern": "^EV-[0-9]{5}$" },
+          "locked_by_card": { "type": "string", "description": "TASK-000 or the card that carried the unlock.", "pattern": "^TASK-(H-)?[0-9]{3,}$" }
+        }
+      }
+    },
+    "release_tag": { "type": "string", "description": "Set when this manifest is the frozen state of a production release tag, which hotfix branches carry." },
+    "updated_at": { "type": "string", "format": "date-time", "description": "Timestamp of the last orchestrator write." },
+    "updated_by": { "type": "string", "description": "Orchestrator commit identity; CI rejects writes from any other identity." }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "hash_algorithm": "sha256",
+      "files": [
+        {
+          "path": "tests/contract/orders/ct-07-create-order.spec.ts",
+          "hash": "3b7f1c2e9a4d5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8",
+          "level": "contract",
+          "test_ids": ["CT-07"],
+          "locked_at": "EV-00004",
+          "locked_by_card": "TASK-000",
+          "approver": "reviewer-agent",
+          "approver_kind": "reviewer-agent",
+          "derived_from": ["CT-07"]
+        },
+        {
+          "path": "tests/contract/orders/ct-08-order-total.spec.ts",
+          "hash": "9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+          "level": "contract",
+          "test_ids": ["CT-08"],
+          "locked_at": "EV-00004",
+          "locked_by_card": "TASK-000",
+          "approver": "reviewer-agent",
+          "approver_kind": "reviewer-agent",
+          "derived_from": ["CT-08"]
+        },
+        {
+          "path": "tests/acceptance/orders/create-order.spec.ts",
+          "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f901a2b3c4d5e6f70819203a4b5c6d7e8f9",
+          "level": "acceptance",
+          "test_ids": ["TC-014.1", "TC-014.2"],
+          "locked_at": "EV-00014",
+          "locked_by_card": "TASK-010",
+          "approver": "J. Rivera",
+          "approver_kind": "human",
+          "derived_from": ["AC-014.1", "AC-014.2"]
+        },
+        {
+          "path": "tests/journey/f03-order-desk.journey.ts",
+          "hash": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00",
+          "level": "journey",
+          "test_ids": ["JT-F03-MVP"],
+          "locked_at": "EV-00014",
+          "locked_by_card": "TASK-010",
+          "approver": "J. Rivera",
+          "approver_kind": "human",
+          "derived_from": ["F-03"]
+        },
+        {
+          "path": "tests/acceptance/orders/order-total.spec.ts",
+          "hash": "5e6f70819203a4b5c6d7e8f9a1b2c3d4e5f60718293a4b5c6d7e8f901a2b3c4d",
+          "level": "acceptance",
+          "test_ids": ["TC-016.1", "TC-016.2", "TC-016.3"],
+          "locked_at": "EV-00036",
+          "locked_by_card": "TASK-012",
+          "approver": "J. Rivera",
+          "approver_kind": "human",
+          "relock_of": "EV-00034",
+          "derived_from": ["AC-016.1", "AC-016.2", "AC-016.3"]
+        },
+        {
+          "path": "tests/nfr/nfr-04-order-total-latency.spec.ts",
+          "hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "level": "nfr",
+          "test_ids": ["NFR-04"],
+          "locked_at": "EV-00033",
+          "locked_by_card": "TASK-012",
+          "approver": "J. Rivera",
+          "approver_kind": "human",
+          "derived_from": ["NFR-04"]
+        }
+      ],
+      "enforcement_files": [
+        { "path": ".github/workflows/sdlc-checks.yml", "hash": "feedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedfacefeedface", "role": "ci-lock-check", "locked_at": "EV-00009", "locked_by_card": "TASK-000" },
+        { "path": ".github/workflows/sdlc-nightly.yml", "hash": "0badf00d0badf00d0badf00d0badf00d0badf00d0badf00d0badf00d0badf00d", "role": "nightly-job", "locked_at": "EV-00009", "locked_by_card": "TASK-000" },
+        { "path": ".methodology/ci/sdlc-check.mjs", "hash": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef", "role": "ci-check-script", "locked_at": "EV-00009", "locked_by_card": "TASK-000" }
+      ],
+      "updated_at": "2026-10-23T16:40:00Z",
+      "updated_by": "sdlc-orchestrator[bot]"
+    }
+  ]
+}

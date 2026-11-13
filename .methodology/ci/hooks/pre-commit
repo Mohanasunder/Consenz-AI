@@ -1,0 +1,5 @@
+#!/bin/sh
+# Optional pre-commit hook: stops a commit that changes a locked test.
+# CI is the authority; this only gives earlier warning on your own machine.
+# Turn it on once per clone:  git config core.hooksPath .methodology/ci/hooks
+exec node .methodology/ci/sdlc-check.mjs locks

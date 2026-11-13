@@ -1,0 +1,1496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://applexus.com/sdlc/schemas/state.schema.json",
+  "title": "Orchestrator state (.sdlc/state.json)",
+  "description": "The orchestrator's view of where the project is: current phase (0 Prepare to 7 Release & Learn, plus the Baseline stage for existing products) and release, the D2 version in effect, gate approvals with approver, date, document version and the phase's review report (REVIEW.md), active task(s), lanes and cards with their lanes and dependencies, anything paused by an impact report (IA-nnn) or change note (CN-nnn), baseline status, and in the split layout the commits of the last green integration run. Written only by the orchestrator, and only after a recorded human approval for gates, acceptances and pauses; scheduling fields (active tasks, lane status, next action) as the build runs. Soft-gate overrides are not stored here; they go to D34. CI checks that the cards, their dependencies and their lanes in this file match the approved D18 build schedule (as it checks orchestration.json against D2) and fails the build on a mismatch; only an approved D18 change, never the orchestrator alone, changes them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "current",
+    "orchestration",
+    "gates",
+    "cards",
+    "updated_at",
+    "updated_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of this schema the file conforms to.",
+      "const": "1.0"
+    },
+    "project": {
+      "type": "string",
+      "description": "Project name, as in D3."
+    },
+    "current": {
+      "type": "object",
+      "description": "Where the project is now.",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "phase_number",
+        "release"
+      ],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "description": "Phase in progress. Prepare (phase 0) runs first for every project; Baseline exists only for existing products and runs between Prepare and Discover & Frame.",
+          "enum": [
+            "prepare",
+            "baseline",
+            "discover-and-frame",
+            "requirements-specification",
+            "design-and-guardrail",
+            "task-design",
+            "build-and-verify",
+            "validate",
+            "release-and-learn"
+          ]
+        },
+        "phase_number": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Number of the phase in progress: 0 Prepare, 1 Discover & Frame, 2 Requirements Specification, 3 Design & Guardrail, 4 Task Design, 5 Build & Verify, 6 Validate, 7 Release & Learn. null during Baseline, which is a stage without a number.",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "release": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Release the loop is running for (MVP, R2, R3 ...). null during Prepare and Baseline, which run once and span releases. Discover & Frame runs once; every later phase runs per release.",
+          "pattern": "^(MVP|R[0-9]+)$"
+        },
+        "hotfix_in_progress": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Hotfix card ID (TASK-H-nnn) when a hotfix branch is active from a production release tag; null otherwise."
+        },
+        "next_action": {
+          "type": "string",
+          "description": "The orchestrator's statement of the next action, reported when it reads state.json."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "prepare"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "baseline"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "discover-and-frame"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "requirements-specification"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "design-and-guardrail"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 3
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "task-design"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 4
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "build-and-verify"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 5
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "validate"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 6
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "release-and-learn"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase_number": {
+                "const": 7
+              }
+            }
+          }
+        }
+      ]
+    },
+    "orchestration": {
+      "type": "object",
+      "description": "The D2 version whose machine copy (.sdlc/orchestration.json) the orchestrator is running. A D2 revision approved mid-phase is recorded here only when the next phase starts, so a phase never runs under two plans.",
+      "additionalProperties": false,
+      "required": [
+        "d2_version",
+        "applied_at_phase",
+        "applied_on"
+      ],
+      "properties": {
+        "d2_version": {
+          "type": "string",
+          "description": "D2 version in effect; must equal d2_version in orchestration.json."
+        },
+        "applied_at_phase": {
+          "type": "string",
+          "description": "Phase at whose start this version took effect.",
+          "enum": [
+            "prepare",
+            "baseline",
+            "discover-and-frame",
+            "requirements-specification",
+            "design-and-guardrail",
+            "task-design",
+            "build-and-verify",
+            "validate",
+            "release-and-learn"
+          ]
+        },
+        "applied_on": {
+          "type": "string",
+          "format": "date",
+          "description": "Date the version took effect."
+        },
+        "pending_d2_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An approved D2 revision waiting for the next phase boundary; null when none."
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "Baseline stage status (existing products only). Absent for a new product.",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "not-applicable for new products; in-progress while reconstructing; confirmed once the human confirms or corrects the inferred D3 feature inventory and D17 charter at the Baseline gate.",
+          "enum": [
+            "not-applicable",
+            "in-progress",
+            "confirmed"
+          ]
+        },
+        "adoption_mode": {
+          "type": "string",
+          "description": "Adoption mode chosen for the existing product.",
+          "enum": [
+            "incremental",
+            "strangler",
+            "full-baseline"
+          ]
+        },
+        "gap_report": {
+          "type": "string",
+          "description": "Path of the Baseline gap report (docs/baseline/SUMMARY.md)."
+        },
+        "confirmed_by": {
+          "type": "string",
+          "description": "Human who confirmed the Baseline gate."
+        },
+        "confirmed_on": {
+          "type": "string",
+          "format": "date",
+          "description": "Date of the Baseline gate confirmation."
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "description": "Every phase gate and non-document approval recorded so far, one entry per gate per release. Document approvals are also recorded in the document header; non-document deliverables (traceability.csv, tests, code) are approved only here.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gate",
+          "status"
+        ],
+        "properties": {
+          "gate": {
+            "type": "string",
+            "description": "Which gate: a phase exit gate (Prepare is phase 0), the Baseline gate, a Discovery delta, a single-card Task Design approval, a scoped re-gate after a spec change, or a go/no-go.",
+            "enum": [
+              "prepare",
+              "baseline",
+              "discover-and-frame",
+              "discovery-delta",
+              "requirements-specification",
+              "design-and-guardrail",
+              "task-design",
+              "task-design-single-card",
+              "build-and-verify",
+              "validate",
+              "go-no-go",
+              "release-and-learn",
+              "scoped-re-gate"
+            ]
+          },
+          "release": {
+            "type": "string",
+            "description": "Release the gate was for (MVP, R2 ...); Discover & Frame uses the first release; omitted for the Prepare and Baseline gates, which span releases."
+          },
+          "status": {
+            "type": "string",
+            "description": "open until approved; overridden when the human proceeded under a soft gate with inputs missing (override recorded in D34).",
+            "enum": [
+              "open",
+              "approved",
+              "overridden"
+            ]
+          },
+          "approved_by": {
+            "type": "string",
+            "description": "Human approver."
+          },
+          "approved_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of approval."
+          },
+          "documents": {
+            "type": "array",
+            "description": "The deliverables approved at this gate, with the version approved, as read from each document header.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Deliverable ID (D1 ... D35) or artifact name (SUMMARY, REVIEW, PROGRESS, traceability, orchestration).",
+                  "pattern": "^(D[0-9]{1,2}|SUMMARY|REVIEW|PROGRESS|traceability|orchestration)$"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "Repository path of the document."
+                },
+                "version": {
+                  "type": "string",
+                  "description": "Version string from the document header at approval."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Header status at approval.",
+                  "enum": [
+                    "draft",
+                    "in-review",
+                    "approved",
+                    "baseline"
+                  ]
+                }
+              }
+            }
+          },
+          "review": {
+            "type": "object",
+            "description": "The phase's review report (REVIEW.md) presented with this gate. The orchestrator presents a gate only after a passing final check by the Reviewer agent, or with every open must-fix finding waived by the human (waivers in D34). Absent for single-card approvals and go/no-go.",
+            "additionalProperties": false,
+            "required": [
+              "report",
+              "final_check",
+              "rounds",
+              "open_must_fix"
+            ],
+            "properties": {
+              "report": {
+                "type": "string",
+                "description": "Path of the REVIEW.md (docs/0N-*/REVIEW.md or docs/baseline/REVIEW.md)."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "phase",
+                  "spec-change"
+                ],
+                "default": "phase",
+                "description": "spec-change for a scoped re-gate: the review of the whole phase output after a delta."
+              },
+              "review_focus": {
+                "type": "array",
+                "description": "Review focus applied, as set for the phase in orchestration.json.",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "challenger",
+                    "testability",
+                    "coverage",
+                    "security"
+                  ]
+                }
+              },
+              "reviewer_model": {
+                "type": "string",
+                "description": "Model the Reviewer agent ran on."
+              },
+              "final_check": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail"
+                ],
+                "description": "Result of the last final-check round."
+              },
+              "rounds": {
+                "type": "integer",
+                "description": "Final-check rounds run; at most two.",
+                "minimum": 1,
+                "maximum": 2
+              },
+              "open_must_fix": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Must-fix findings neither fixed nor waived; must be 0 when status is approved."
+              },
+              "declined_suggestions": {
+                "type": "array",
+                "description": "Could-improve findings the producing agent declined with a reason, shown to the person.",
+                "items": {
+                  "type": "string",
+                  "pattern": "^RV-[0-9]{3,}$"
+                }
+              },
+              "waived": {
+                "type": "array",
+                "description": "Must-fix RV-nnn findings waived by the human, each with its D34 entry.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "finding",
+                    "d34_ref"
+                  ],
+                  "properties": {
+                    "finding": {
+                      "type": "string",
+                      "description": "Finding ID.",
+                      "pattern": "^RV-[0-9]{3,}$"
+                    },
+                    "d34_ref": {
+                      "type": "string",
+                      "description": "D34 entry recording the waiver.",
+                      "pattern": "^DEC-[0-9]{3,}$"
+                    }
+                  }
+                }
+              },
+              "citation_sample": {
+                "type": "object",
+                "description": "Baseline gate only: the Reviewer agent's citation sample result.",
+                "additionalProperties": false,
+                "required": [
+                  "sampled",
+                  "failed",
+                  "within_tolerance"
+                ],
+                "properties": {
+                  "sampled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Inferred statements checked against the cited code."
+                  },
+                  "failed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Citations that did not support their statement."
+                  },
+                  "within_tolerance": {
+                    "type": "boolean",
+                    "description": "Whether the failure rate is within the tolerance D2 sets."
+                  }
+                }
+              }
+            }
+          },
+          "override_ref": {
+            "type": "string",
+            "description": "D34 entry ID when status is overridden."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Short note, e.g. the Must ratio reported at the Requirements Specification gate."
+          },
+          "spec_change_ref": {
+            "type": "string",
+            "pattern": "^SC-[0-9]{3,}$",
+            "description": "scoped-re-gate only: the D35 entry whose delta this gate re-approves."
+          },
+          "impact_report": {
+            "type": "string",
+            "pattern": "^IA-[0-9]{3,}$",
+            "description": "scoped-re-gate only: the impact report that set the path."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "prepare",
+              "baseline",
+              "discover-and-frame",
+              "requirements-specification",
+              "design-and-guardrail",
+              "task-design",
+              "build-and-verify",
+              "validate",
+              "release-and-learn"
+            ],
+            "description": "scoped-re-gate only: the phase re-gated for its own delta."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "gate": {
+                  "const": "scoped-re-gate"
+                }
+              },
+              "required": [
+                "gate"
+              ]
+            },
+            "then": {
+              "required": [
+                "spec_change_ref",
+                "impact_report",
+                "phase"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "active_tasks": {
+      "type": "array",
+      "description": "Cards currently in the per-task loop, one entry per Builder session. Builders run one session per lane, so more than one entry means lanes running in parallel; the count never exceeds lane_limit (or session_limit) in orchestration.json, and no new card starts while more pull requests await approval than review_queue_limit.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "card",
+          "lane",
+          "step",
+          "branch"
+        ],
+        "properties": {
+          "card": {
+            "type": "string",
+            "description": "Card ID.",
+            "pattern": "^TASK-(H-)?[0-9]{3,}$"
+          },
+          "lane": {
+            "type": "string",
+            "description": "D18 lane the session is running.",
+            "pattern": "^L[0-9]+$"
+          },
+          "step": {
+            "type": "integer",
+            "description": "Current step of the per-task loop: 1 load context, 2 write tests, 3 test gate, 4 implement, 5 automated checks, 6 summarize, 7 card review by the Reviewer agent (review pass, Builder fixes, final check), 8 a person approves or rejects the pull request, 9 accept, squash-merge by the orchestrator and deploy to development.",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "test_gate_pass": {
+            "type": "integer",
+            "description": "1 on a normal card; 1 then 2 on a card carrying unlocks.",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "branch": {
+            "type": "string",
+            "description": "Card branch name (card/TASK-nnn, cut from main)."
+          },
+          "session": {
+            "type": "string",
+            "description": "Builder session identifier carrying this card."
+          },
+          "feature": {
+            "type": "string",
+            "description": "Feature the card belongs to.",
+            "pattern": "^F-[0-9]{2,}$"
+          },
+          "pull_request": {
+            "type": "string",
+            "description": "Pull request number or URL, once opened."
+          },
+          "review_round": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2,
+            "description": "Step 7: current final-check round of the card review."
+          }
+        }
+      }
+    },
+    "lanes": {
+      "type": "array",
+      "description": "Lane status for the release in progress. The lane list is copied from the approved D18 build schedule at the Task Design gate and checked by CI against it; the orchestrator updates only status and paused.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "lane",
+          "status",
+          "cards"
+        ],
+        "properties": {
+          "lane": {
+            "type": "string",
+            "pattern": "^L[0-9]+$",
+            "description": "Lane ID from D18."
+          },
+          "serial": {
+            "type": "boolean",
+            "description": "True for a serial lane, which runs alone (L0 always)."
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^TASK-(H-)?[0-9]{3,}$"
+            },
+            "description": "Cards in order, as in D18."
+          },
+          "starts_after": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lanes or cards that must be done before the lane starts, as in D18."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "paused",
+              "done"
+            ],
+            "description": "waiting: no ready card; running: a Builder session is on it; paused: stopped by a change (see paused); done: every card accepted."
+          },
+          "paused": {
+            "$ref": "#/$defs/paused"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "paused"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "paused"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "awaiting_approval": {
+      "type": "array",
+      "description": "Card pull requests waiting for a person's approval after a passing card review, oldest first; the orchestrator starts no new card while this list is longer than review_queue_limit.",
+      "items": {
+        "type": "string",
+        "pattern": "^TASK-(H-)?[0-9]{3,}$"
+      }
+    },
+    "cards": {
+      "type": "array",
+      "description": "Every card of the current and earlier releases with its status. Open cards are those not yet accepted. At Task Design approval the orchestrator copies from D18 and D19 each open card's lane and dependencies (used to schedule the build: a card is ready when every card in its dependencies is accepted) and its Contracts implemented, NFR tests owned and Position in feature (owner-resolution data, so the orchestrator and CI resolve pending-entry owners at check time without storing the owner on the entry). Moving a card to another lane is a D18 change approved by the human.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "card",
+          "release",
+          "status",
+          "kind",
+          "lane",
+          "dependencies"
+        ],
+        "properties": {
+          "card": {
+            "type": "string",
+            "description": "Card ID; TASK-000 is Task 0 or Adoption Task 0; TASK-H-nnn is a hotfix card.",
+            "pattern": "^TASK-(H-)?[0-9]{3,}$"
+          },
+          "release": {
+            "type": "string",
+            "description": "Release the card belongs to."
+          },
+          "repository": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "Repository the card changes, by its ID in orchestration.json (the card's Repository field). A card changes one repository and opens one pull request there. Copied from D19 at Task Design approval; may be omitted in the one-repository layout."
+          },
+          "feature": {
+            "type": "string",
+            "description": "Feature served; absent for enabling tasks.",
+            "pattern": "^F-[0-9]{2,}$"
+          },
+          "story": {
+            "type": "string",
+            "pattern": "^REQ-[0-9]{3,}$",
+            "description": "The one story the card covers; absent for enabling, defect and hotfix cards."
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^AC-[0-9]{3,}\\.[0-9]+$"
+            },
+            "description": "Acceptance criteria this card covers: all of the story's, or its subset when the story spans several cards."
+          },
+          "kind": {
+            "type": "string",
+            "description": "feature card, enabling task (Task 0, Adoption Task 0, contract-test enabling, migration framework ...), defect card, rework card, journey-revision card or hotfix card.",
+            "enum": [
+              "feature",
+              "enabling",
+              "contract-test-enabling",
+              "defect",
+              "rework",
+              "journey-revision",
+              "hotfix"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "open: approved at Task Design and not yet accepted; paused: open but stopped by a change (see paused); accepted: accepted at step 9 and squash-merged; deferred: removed from the committed set before build; deferred-built: accepted card whose story was later deferred.",
+            "enum": [
+              "open",
+              "paused",
+              "accepted",
+              "deferred",
+              "deferred-built"
+            ]
+          },
+          "paused": {
+            "$ref": "#/$defs/paused"
+          },
+          "review_tier": {
+            "type": "string",
+            "description": "Review tier from the card.",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "position_in_feature": {
+            "type": "string",
+            "description": "Position over the feature's committed cards for the release; drives the journey test obligation.",
+            "enum": [
+              "first",
+              "middle",
+              "last",
+              "first-and-last"
+            ]
+          },
+          "contracts_implemented": {
+            "type": "array",
+            "description": "CT-nn listed under Contracts implemented; used to resolve pending contract-test owners.",
+            "items": {
+              "type": "string",
+              "pattern": "^CT-[0-9]{2,}$"
+            }
+          },
+          "nfr_tests_owned": {
+            "type": "array",
+            "description": "NFR-nn named under NFR tests owned; used to resolve pending NFR-test owners.",
+            "items": {
+              "type": "string",
+              "pattern": "^NFR-[0-9]{2,}$"
+            }
+          },
+          "lane": {
+            "type": "string",
+            "description": "D18 lane the card runs in (L0 is the serial lane for Task 0; a serial lane runs alone). Copied from D18 at the Task Design gate and kept for the card's life; CI checks it against the approved D18.",
+            "pattern": "^L[0-9]+$"
+          },
+          "dependencies": {
+            "type": "array",
+            "description": "Cards that must be accepted before this one is ready, copied from the card's Dependencies field at the Task Design gate (empty array when none); CI checks them against the approved D18.",
+            "items": {
+              "type": "string",
+              "pattern": "^TASK-(H-)?[0-9]{3,}$"
+            }
+          },
+          "accepted_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of acceptance."
+          },
+          "accepted_by": {
+            "type": "string",
+            "description": "Person who approved the pull request; for reviewer_sampling acceptance, 'reviewer-agent' with accepted_route set."
+          },
+          "accepted_route": {
+            "type": "string",
+            "enum": [
+              "person",
+              "batch",
+              "reviewer_sampling"
+            ],
+            "description": "How the card was accepted (D2 low-risk acceptance option; batch and reviewer_sampling for low-tier cards only)."
+          },
+          "acceptance_event": {
+            "type": "string",
+            "description": "events.json event ID (EV-nnnnn) of the acceptance.",
+            "pattern": "^EV-[0-9]{5}$"
+          },
+          "pull_request": {
+            "type": "string",
+            "description": "The card's pull request (D22)."
+          },
+          "squash_commit": {
+            "type": "string",
+            "description": "The single commit on main for this card after the orchestrator's squash merge; also recorded in traceability.csv."
+          },
+          "d21_record": {
+            "type": "string",
+            "description": "Path of the card's D21 record (docs/05-build/tests/TASK-nnn.md); .sdlc/ is authoritative when they disagree."
+          },
+          "spec_versions": {
+            "type": "object",
+            "description": "Versions of D3–D17 the card was written against, copied from the card so a later spec change shows which accepted cards may need rework.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "paused"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "paused"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "last_green_integration": {
+      "type": "object",
+      "description": "Split layout only: the latest green run of the integration pipeline in the product repository, which checks out every code repository at recorded commits and runs the journey tests. The release candidate is the set of commits of a green run; at release the orchestrator tags every repository at these commits. Absent in the one-repository layout.",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "run",
+        "commits"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the run finished."
+        },
+        "run": {
+          "type": "string",
+          "description": "CI run ID or URL of the integration run; matches the integration-run event in events.json."
+        },
+        "commits": {
+          "type": "object",
+          "description": "Commit tested, keyed by repository ID (every repository in orchestration.json).",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          },
+          "minProperties": 1
+        }
+      }
+    },
+    "releases": {
+      "type": "array",
+      "description": "Release-level facts the orchestrator needs: committed set approved, production tag for hotfix branching, evaluation decision.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "release",
+          "status"
+        ],
+        "properties": {
+          "release": {
+            "type": "string",
+            "description": "Release name."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle of the release.",
+            "enum": [
+              "planned",
+              "in-progress",
+              "validated",
+              "released",
+              "superseded"
+            ]
+          },
+          "committed_set_approved_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Date the Task Design gate approved the committed set."
+          },
+          "production_tag": {
+            "type": "string",
+            "description": "Git tag of the production release; hotfix branches carry this tag's .sdlc/ state."
+          },
+          "released_on": {
+            "type": "string",
+            "format": "date",
+            "description": "Date promoted to production."
+          },
+          "evaluation_decision": {
+            "type": "string",
+            "description": "Decision the D5 success criteria triggered, recorded in D33.",
+            "enum": [
+              "proceed",
+              "pivot",
+              "stop"
+            ]
+          }
+        }
+      }
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of the last write."
+    },
+    "updated_by": {
+      "type": "string",
+      "description": "Orchestrator commit identity; CI rejects .sdlc/ changes from any other identity."
+    }
+  },
+  "$defs": {
+    "paused": {
+      "type": "object",
+      "description": "Set while the item is paused by a change: the impact report (IA-nnn) for a change to approved work, or the change note (CN-nnn) for a change during a phase. Removed when the orchestrator resumes it after the approved path (scoped re-gates) is done.",
+      "additionalProperties": false,
+      "required": [
+        "by",
+        "since"
+      ],
+      "properties": {
+        "by": {
+          "type": "string",
+          "pattern": "^(IA|CN)-[0-9]{3,}$",
+          "description": "IA-nnn or CN-nnn that paused it."
+        },
+        "since": {
+          "type": "string",
+          "format": "date",
+          "description": "Date paused."
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^EV-[0-9]{5}$",
+          "description": "events.json event recording the decision (impact-analysis decided, or change-note approved)."
+        },
+        "resume_after": {
+          "type": "string",
+          "description": "What must happen first, e.g. 'Task Design scoped re-gate for SC-006'."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "project": "Cellarite Order Desk",
+      "current": {
+        "phase": "build-and-verify",
+        "phase_number": 5,
+        "release": "MVP",
+        "hotfix_in_progress": null,
+        "next_action": "TASK-012 awaiting approval of its pull request (step 8); L2 paused by IA-004 until the Task Design scoped re-gate for SC-006; TASK-013 waits for TASK-012"
+      },
+      "orchestration": {
+        "d2_version": "1.1",
+        "applied_at_phase": "build-and-verify",
+        "applied_on": "2026-09-19",
+        "pending_d2_version": null
+      },
+      "baseline": {
+        "status": "not-applicable"
+      },
+      "gates": [
+        {
+          "gate": "prepare",
+          "status": "approved",
+          "approved_by": "N. Thomas",
+          "approved_on": "2026-08-03",
+          "documents": [
+            {
+              "id": "D1",
+              "path": "docs/00-prepare/engagement-setup.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D2",
+              "path": "docs/00-prepare/orchestration-plan.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "orchestration",
+              "path": ".sdlc/orchestration.json",
+              "version": "1.0",
+              "status": "approved"
+            }
+          ],
+          "review": {
+            "report": "docs/00-prepare/REVIEW.md",
+            "review_focus": [
+              "coverage"
+            ],
+            "final_check": "pass",
+            "rounds": 1,
+            "open_must_fix": 0
+          }
+        },
+        {
+          "gate": "discover-and-frame",
+          "release": "MVP",
+          "status": "approved",
+          "approved_by": "S. Mathew",
+          "approved_on": "2026-08-14",
+          "documents": [
+            {
+              "id": "D3",
+              "path": "docs/01-discover/product-brief.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D4",
+              "path": "docs/01-discover/risk-register.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D5",
+              "path": "docs/01-discover/product-build-plan.md",
+              "version": "0.9",
+              "status": "approved"
+            }
+          ],
+          "notes": "D5 provisional until Requirements Specification",
+          "review": {
+            "report": "docs/01-discover/REVIEW.md",
+            "review_focus": [
+              "challenger"
+            ],
+            "final_check": "pass",
+            "rounds": 2,
+            "open_must_fix": 0,
+            "waived": [
+              {
+                "finding": "RV-004",
+                "d34_ref": "DEC-002"
+              }
+            ]
+          }
+        },
+        {
+          "gate": "requirements-specification",
+          "release": "MVP",
+          "status": "approved",
+          "approved_by": "S. Mathew",
+          "approved_on": "2026-08-28",
+          "documents": [
+            {
+              "id": "D6",
+              "path": "docs/02-requirements/prd.md",
+              "version": "1.2",
+              "status": "approved"
+            },
+            {
+              "id": "D7",
+              "path": "docs/02-requirements/prd.md",
+              "version": "1.2",
+              "status": "approved"
+            },
+            {
+              "id": "D8",
+              "path": "docs/02-requirements/nfr.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D9",
+              "path": "docs/02-requirements/glossary.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D5",
+              "path": "docs/01-discover/product-build-plan.md",
+              "version": "1.0",
+              "status": "approved"
+            }
+          ],
+          "notes": "Must ratio 54% across business-feature stories",
+          "review": {
+            "report": "docs/02-requirements/REVIEW.md",
+            "review_focus": [
+              "testability",
+              "coverage"
+            ],
+            "final_check": "pass",
+            "rounds": 1,
+            "open_must_fix": 0
+          }
+        },
+        {
+          "gate": "design-and-guardrail",
+          "release": "MVP",
+          "status": "approved",
+          "approved_by": "J. Rivera",
+          "approved_on": "2026-09-11",
+          "documents": [
+            {
+              "id": "D10",
+              "path": "docs/03-design/architecture.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D13",
+              "path": "docs/03-design/contracts/",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D16",
+              "path": "docs/03-design/test-strategy.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D17",
+              "path": "CLAUDE.md",
+              "version": "1.0",
+              "status": "approved"
+            }
+          ],
+          "review": {
+            "report": "docs/03-design/REVIEW.md",
+            "review_focus": [
+              "security",
+              "coverage"
+            ],
+            "final_check": "pass",
+            "rounds": 1,
+            "open_must_fix": 0
+          }
+        },
+        {
+          "gate": "task-design",
+          "release": "MVP",
+          "status": "approved",
+          "approved_by": "J. Rivera",
+          "approved_on": "2026-09-18",
+          "documents": [
+            {
+              "id": "D18",
+              "path": "docs/04-tasks/implementation-plan.md",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "D19",
+              "path": "docs/04-tasks/cards/",
+              "version": "1.0",
+              "status": "approved"
+            },
+            {
+              "id": "traceability",
+              "path": "docs/traceability.csv",
+              "version": "1.0",
+              "status": "approved"
+            }
+          ],
+          "review": {
+            "report": "docs/04-tasks/REVIEW.md",
+            "review_focus": [
+              "coverage"
+            ],
+            "final_check": "pass",
+            "rounds": 1,
+            "open_must_fix": 0
+          }
+        },
+        {
+          "gate": "scoped-re-gate",
+          "release": "MVP",
+          "phase": "design-and-guardrail",
+          "spec_change_ref": "SC-006",
+          "impact_report": "IA-004",
+          "status": "approved",
+          "approved_by": "J. Rivera",
+          "approved_on": "2026-10-26",
+          "review": {
+            "report": "docs/03-design/REVIEW.md",
+            "mode": "spec-change",
+            "review_focus": [
+              "security",
+              "coverage"
+            ],
+            "final_check": "pass",
+            "rounds": 1,
+            "open_must_fix": 0
+          }
+        }
+      ],
+      "active_tasks": [
+        {
+          "card": "TASK-012",
+          "lane": "L1",
+          "step": 8,
+          "test_gate_pass": 1,
+          "branch": "card/TASK-012-order-total",
+          "session": "build-2026-10-23-a",
+          "feature": "F-03",
+          "pull_request": "#47"
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "L0",
+          "serial": true,
+          "cards": [
+            "TASK-000"
+          ],
+          "status": "done"
+        },
+        {
+          "lane": "L1",
+          "cards": [
+            "TASK-010",
+            "TASK-011",
+            "TASK-012",
+            "TASK-013"
+          ],
+          "starts_after": [
+            "L0"
+          ],
+          "status": "running"
+        },
+        {
+          "lane": "L2",
+          "cards": [
+            "TASK-020",
+            "TASK-021"
+          ],
+          "starts_after": [
+            "L0"
+          ],
+          "status": "paused",
+          "paused": {
+            "by": "IA-004",
+            "since": "2026-10-24",
+            "event": "EV-00039",
+            "resume_after": "Task Design scoped re-gate for SC-006"
+          }
+        }
+      ],
+      "awaiting_approval": [
+        "TASK-012"
+      ],
+      "cards": [
+        {
+          "card": "TASK-000",
+          "release": "MVP",
+          "kind": "enabling",
+          "status": "accepted",
+          "review_tier": "high",
+          "contracts_implemented": [],
+          "nfr_tests_owned": [
+            "NFR-01"
+          ],
+          "accepted_on": "2026-09-25",
+          "accepted_by": "J. Rivera",
+          "acceptance_event": "EV-00009",
+          "spec_versions": {
+            "D13": "1.0",
+            "D16": "1.0",
+            "D17": "1.0"
+          },
+          "lane": "L0",
+          "dependencies": []
+        },
+        {
+          "card": "TASK-010",
+          "release": "MVP",
+          "feature": "F-03",
+          "kind": "feature",
+          "status": "accepted",
+          "review_tier": "medium",
+          "position_in_feature": "first",
+          "contracts_implemented": [
+            "CT-07"
+          ],
+          "nfr_tests_owned": [],
+          "accepted_on": "2026-10-09",
+          "accepted_by": "J. Rivera",
+          "acceptance_event": "EV-00021",
+          "spec_versions": {
+            "D6": "1.2",
+            "D7": "1.2",
+            "D12": "1.0",
+            "D13": "1.0",
+            "D17": "1.0"
+          },
+          "lane": "L1",
+          "dependencies": [
+            "TASK-000"
+          ],
+          "story": "REQ-014",
+          "criteria": [
+            "AC-014.1",
+            "AC-014.2"
+          ],
+          "accepted_route": "person",
+          "pull_request": "#41",
+          "squash_commit": "b77e410"
+        },
+        {
+          "card": "TASK-011",
+          "release": "MVP",
+          "feature": "F-03",
+          "kind": "feature",
+          "status": "accepted",
+          "review_tier": "medium",
+          "position_in_feature": "middle",
+          "contracts_implemented": [],
+          "nfr_tests_owned": [],
+          "accepted_on": "2026-10-16",
+          "accepted_by": "J. Rivera",
+          "acceptance_event": "EV-00031",
+          "lane": "L1",
+          "dependencies": [
+            "TASK-010"
+          ]
+        },
+        {
+          "card": "TASK-012",
+          "release": "MVP",
+          "feature": "F-03",
+          "kind": "feature",
+          "status": "open",
+          "review_tier": "medium",
+          "position_in_feature": "middle",
+          "contracts_implemented": [
+            "CT-08"
+          ],
+          "nfr_tests_owned": [
+            "NFR-04"
+          ],
+          "d21_record": "docs/05-build/tests/TASK-012.md",
+          "lane": "L1",
+          "dependencies": [
+            "TASK-010"
+          ]
+        },
+        {
+          "card": "TASK-013",
+          "release": "MVP",
+          "feature": "F-03",
+          "kind": "feature",
+          "status": "open",
+          "review_tier": "medium",
+          "position_in_feature": "last",
+          "contracts_implemented": [],
+          "nfr_tests_owned": [],
+          "lane": "L1",
+          "dependencies": [
+            "TASK-012"
+          ]
+        },
+        {
+          "card": "TASK-020",
+          "release": "MVP",
+          "feature": "F-05",
+          "kind": "feature",
+          "status": "deferred",
+          "review_tier": "low",
+          "position_in_feature": "first-and-last",
+          "lane": "L2",
+          "dependencies": []
+        },
+        {
+          "card": "TASK-021",
+          "release": "MVP",
+          "feature": "F-04",
+          "kind": "feature",
+          "status": "paused",
+          "paused": {
+            "by": "IA-004",
+            "since": "2026-10-24",
+            "event": "EV-00039",
+            "resume_after": "Task Design scoped re-gate for SC-006"
+          },
+          "review_tier": "low",
+          "position_in_feature": "first-and-last",
+          "contracts_implemented": [],
+          "nfr_tests_owned": [],
+          "lane": "L2",
+          "dependencies": [
+            "TASK-000"
+          ]
+        }
+      ],
+      "releases": [
+        {
+          "release": "MVP",
+          "status": "in-progress",
+          "committed_set_approved_on": "2026-09-18"
+        },
+        {
+          "release": "R2",
+          "status": "planned"
+        }
+      ],
+      "updated_at": "2026-10-24T09:12:00Z",
+      "updated_by": "sdlc-orchestrator[bot]"
+    }
+  ]
+}

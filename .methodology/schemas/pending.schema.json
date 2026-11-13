@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://applexus.com/sdlc/schemas/pending.schema.json",
+  "title": "Pending registry (.sdlc/pending.json)",
+  "description": "Approved, locked tests that are allowed to fail until the ID they wait for is delivered. Entries are keyed by test ID. An entry is added only at a logged test gate, and removed only (i) on acceptance of the owning card for tests that passed in its step 5 run, (ii) when the removal matches an unlock in events.json, or (iii) when it matches a green nightly run in events.json. The owner is never stored: the orchestrator and CI resolve it at check time from cards not yet accepted (the open card listing the CT-nn under Contracts implemented, the feature's last open committed card for the release, or the open card naming the NFR-nn under NFR tests owned). Unassigned is derived: no open card claims the entry. Pending status comes from the waits-for annotation in the test, never from a flag. One file per repository that holds locked tests: in the one-repository layout, .sdlc/ of that repository; in the split layout, each code repository has its own .sdlc/ holding only test-lock.json and pending.json for its own tests, checked by its own CI, and the product repository's file covers the journey tests in its tests/journey/. The test lifecycle rules apply per repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "entries", "updated_at", "updated_by"],
+  "properties": {
+    "schema_version": { "type": "string", "description": "Version of this schema the file conforms to.", "const": "1.0" },
+    "entries": {
+      "type": "object",
+      "description": "Pending entries keyed by test ID (CT-nn, JT-Fnn-Rn, NFR-nn). Acceptance and characterization tests are never pending and never appear here.",
+      "propertyNames": { "pattern": "^(CT-[0-9]{2,}|JT-F[0-9]{2,}-(MVP|R[0-9]+)|NFR-[0-9]{2,})$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "file", "waits_for", "registered_at", "nightly"],
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "Test level; only these three levels can be pending.",
+            "enum": ["contract", "journey", "nfr"]
+          },
+          "file": { "type": "string", "description": "Path of the locked test file holding this ID; must match an entry in test-lock.json." },
+          "waits_for": {
+            "type": "object",
+            "description": "The ID the test waits for, copied from the test's waits-for annotation. Resolution to an owning card happens at check time and is not stored.",
+            "additionalProperties": false,
+            "required": ["kind", "id"],
+            "properties": {
+              "kind": { "type": "string", "description": "contract (CT-nn), feature (F-nn with release) or nfr (NFR-nn).", "enum": ["contract", "feature", "nfr"] },
+              "id": { "type": "string", "description": "CT-nn, F-nn or NFR-nn.", "pattern": "^(CT-[0-9]{2,}|F-[0-9]{2,}|NFR-[0-9]{2,})$" },
+              "release": { "type": "string", "description": "Required when kind is feature: the release whose last open committed card owns the journey test.", "pattern": "^(MVP|R[0-9]+)$" }
+            },
+            "if": { "properties": { "kind": { "const": "feature" } } },
+            "then": { "required": ["release"] }
+          },
+          "registered_at": { "type": "string", "description": "events.json event ID of the test gate (or re-approval after an unlock) that registered this entry.", "pattern": "^EV-[0-9]{5}$" },
+          "nightly": { "type": "boolean", "description": "True when the test is tagged nightly: excluded from the per-card suite; the entry is cleared only after a green nightly run logged in events.json, even if the owning card is already accepted." },
+          "reason": {
+            "type": "string",
+            "description": "Which pending rule applied at registration: waits-for resolves to another open card; resolves to no open card and not marked existing (unassigned); or nightly and owned by the registering card.",
+            "enum": ["other-open-card", "no-open-card", "nightly-own-card"]
+          },
+          "reregistered_from": { "type": "string", "description": "When the entry was re-registered after an unlock, the unlock event ID.", "pattern": "^EV-[0-9]{5}$" },
+          "last_seen_failing_run": { "type": "string", "description": "CI run ID of the latest run in which the test failed as expected; informational, maintained by the orchestrator." }
+        }
+      }
+    },
+    "release_tag": { "type": "string", "description": "Set when this registry is the frozen state of a production release tag, which hotfix branches carry." },
+    "updated_at": { "type": "string", "format": "date-time", "description": "Timestamp of the last orchestrator write." },
+    "updated_by": { "type": "string", "description": "Orchestrator commit identity; CI rejects writes from any other identity." }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0",
+      "entries": {
+        "CT-08": {
+          "level": "contract",
+          "file": "tests/contract/orders/ct-08-order-total.spec.ts",
+          "waits_for": { "kind": "contract", "id": "CT-08" },
+          "registered_at": "EV-00004",
+          "nightly": false,
+          "reason": "other-open-card",
+          "last_seen_failing_run": "ci-run-5571"
+        },
+        "CT-12": {
+          "level": "contract",
+          "file": "tests/contract/exports/ct-12-export-orders.spec.ts",
+          "waits_for": { "kind": "contract", "id": "CT-12" },
+          "registered_at": "EV-00004",
+          "nightly": false,
+          "reason": "no-open-card",
+          "last_seen_failing_run": "ci-run-5571"
+        },
+        "JT-F03-MVP": {
+          "level": "journey",
+          "file": "tests/journey/f03-order-desk.journey.ts",
+          "waits_for": { "kind": "feature", "id": "F-03", "release": "MVP" },
+          "registered_at": "EV-00014",
+          "nightly": false,
+          "reason": "other-open-card",
+          "last_seen_failing_run": "ci-run-5571"
+        },
+        "NFR-04": {
+          "level": "nfr",
+          "file": "tests/nfr/nfr-04-order-total-latency.spec.ts",
+          "waits_for": { "kind": "nfr", "id": "NFR-04" },
+          "registered_at": "EV-00033",
+          "nightly": true,
+          "reason": "nightly-own-card"
+        }
+      },
+      "updated_at": "2026-10-23T16:40:00Z",
+      "updated_by": "sdlc-orchestrator[bot]"
+    }
+  ]
+}

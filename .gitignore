@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+dist/
+build/
+coverage/
+.DS_Store
+/aplx-py-project-genie/
+/aplx-react-project-genie/
+
+# Split layout only: code repositories cloned into the product repository.
+# Uncomment and use the folder names from D1 §3.2.
+# /frontend/
+# /backend/

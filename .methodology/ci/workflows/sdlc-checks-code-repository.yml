@@ -1,0 +1,92 @@
+# SDLC checks for a code repository in the split layout (an existing product
+# whose code is already in several repositories).
+#
+# The repository's Task 0 card copies this file to its .github/workflows/ and
+# fills in the test step. Each code repository checks only its own lock and
+# pending files (.sdlc/test-lock.json and .sdlc/pending.json). The check scripts,
+# the schemas, state.json and events.json come from the product repository,
+# which this workflow checks out read-only into _product/.
+#
+# Set in this repository:
+#   variable SDLC_PRODUCT_REPO           owner/name of the product repository
+#   variable SDLC_ORCHESTRATOR_IDENTITY  the orchestrator's commit name or email
+#   secret   SDLC_PRODUCT_REPO_TOKEN     read-only token for the product repository
+
+name: sdlc-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  method:
+    name: Method checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SDLC_PRODUCT_REPO }}
+          token: ${{ secrets.SDLC_PRODUCT_REPO_TOKEN }}
+          path: _product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate this repository's lock and pending files
+        run: |
+          for f in test-lock pending; do
+            if [ -f ".sdlc/$f.json" ]; then
+              npx -y -p ajv-cli@5 -p ajv-formats@2 ajv validate --spec=draft2020 -c ajv-formats \
+                -s "_product/.methodology/schemas/$f.schema.json" -d ".sdlc/$f.json"
+            fi
+          done
+
+      - name: Locked tests, pending registry, .sdlc authors
+        env:
+          SDLC_ORCHESTRATOR_IDENTITY: ${{ vars.SDLC_ORCHESTRATOR_IDENTITY }}
+        run: |
+          CHECKS="locks,pending"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then CHECKS="identity,locks,pending"; fi
+          node _product/.methodology/ci/sdlc-check.mjs "$CHECKS" --product-sdlc _product/.sdlc \
+            --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+
+  tests:
+    name: Tests (only pending tests may fail)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SDLC_PRODUCT_REPO }}
+          token: ${{ secrets.SDLC_PRODUCT_REPO_TOKEN }}
+          path: _product
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ---- This repository's Task 0 fills in this step ----
+      # Run every test except those tagged "@sdlc nightly" and write JUnit XML
+      # into test-results/. Each test's name must include its ID.
+      - name: Run the per-card suite
+        continue-on-error: true
+        run: |
+          echo "Task 0 replaces this with the test command from this repository's CLAUDE.md."
+          exit 1
+
+      - name: Only pending tests may fail; a card's own tests must pass
+        run: |
+          BRANCH="${{ github.head_ref || github.ref_name }}"
+          CARD=$(echo "$BRANCH" | grep -oE 'TASK-(H-)?[0-9]{3,}' | head -1 || true)
+          ARGS="--junit test-results --product-sdlc _product/.sdlc"
+          if [ -n "$CARD" ]; then ARGS="$ARGS --card $CARD --head ${{ github.event.pull_request.head.sha || github.sha }}"; fi
+          node _product/.methodology/ci/sdlc-check.mjs results $ARGS

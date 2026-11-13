@@ -1,0 +1,1771 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://applexus.com/sdlc/schemas/events.schema.json",
+  "title": "Events log (.sdlc/events.json)",
+  "description": "Structured, append-only log of every test gate, unlock, nightly run, acceptance and merge, plus deployments, agent sessions, reviews by the Reviewer agent, impact analyses, change notes, scoped re-gates, phase gates and orchestration-plan changes, that CI checks .sdlc/ changes against: additions to the lock manifest and pending registry only at a logged test gate, removals only on acceptance, unlock or green nightly run, hash changes only at a logged unlock. Written only by the orchestrator. Entries are never edited or removed; a correction is a new event that references the one it supersedes. Event IDs are sequential and are what test-lock.json, pending.json, state.json and D24 reference.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "type",
+      "timestamp",
+      "actor",
+      "card"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Sequential event ID (EV-nnnnn), unique across the log.",
+        "pattern": "^EV-[0-9]{5}$"
+      },
+      "type": {
+        "type": "string",
+        "description": "test-gate: tests approved and locked (first pass or re-approval); unlock: human approval to revise or retire locked tests; nightly-run: result of the nightly job; integration-run: split layout only, a run of the product repository's integration pipeline (after a merge to a code repository's main, nightly, or on demand for a card branch) with the commit of every repository it tested; review: one pass of the Reviewer agent (review pass or final check) at phase or card level; acceptance: the card accepted at step 9 (a person, or under D2's low-risk option); rejection: a person rejected the card's pull request; merge: the orchestrator squash-merged the card's pull request, with three-way merge of lock and pending files; deploy: CI deployment to development, staging or production; session: an agent session started or ended (agent role, lane, card or phase); impact-analysis: an impact report (IA-nnn) written or decided; change-note: a change note (CN-nnn) in a phase's PROGRESS.md moved a stage; re-gate: a scoped re-gate of one phase after a spec change; phase-gate: a phase gate approved, with its REVIEW.md reference; plan-change: an approved D2 revision regenerated into orchestration.json, effective at the next phase boundary.",
+        "enum": [
+          "test-gate",
+          "unlock",
+          "nightly-run",
+          "integration-run",
+          "review",
+          "acceptance",
+          "rejection",
+          "merge",
+          "deploy",
+          "session",
+          "impact-analysis",
+          "change-note",
+          "re-gate",
+          "phase-gate",
+          "plan-change"
+        ]
+      },
+      "timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "When the orchestrator recorded the event."
+      },
+      "actor": {
+        "type": "object",
+        "description": "Who approved or triggered the event.",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "human for every approval or decision a person made; reviewer-agent for the Reviewer agent's reviews, low-tier acceptance tests, generated contract tests and, under D2's reviewer_sampling option only, low-tier card acceptance; agent for another agent's output (the Change Impact Analyzer's report, a producing agent's edit); ci for nightly runs and deployments; orchestrator for merges and recorded state changes.",
+            "enum": [
+              "human",
+              "reviewer-agent",
+              "agent",
+              "ci",
+              "orchestrator"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Approver name, agent name, or CI identity."
+          }
+        }
+      },
+      "card": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Card the event belongs to (TASK-nnn, TASK-H-nnn); null for an event not tied to one card (a nightly run, a release deployment, a phase review, a phase gate, an impact analysis or change note spanning cards).",
+        "pattern": "^TASK-(H-)?[0-9]{3,}$"
+      },
+      "release": {
+        "type": "string",
+        "description": "Release in progress when the event was recorded.",
+        "pattern": "^(MVP|R[0-9]+)$"
+      },
+      "branch": {
+        "type": "string",
+        "description": "Git branch the event happened on."
+      },
+      "repository": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$",
+        "description": "Repository the event happened in, by its ID in orchestration.json: for test-gate, acceptance and merge events the card's repository (or the product repository for a journey test's linked pull request); for a deploy with a release tag, each repository tagged gets its own event. Optional in the one-repository layout."
+      },
+      "commit": {
+        "type": "string",
+        "description": "Git commit the event refers to (the orchestrator's .sdlc/ commit, the reviewed head, or the squash commit on main)."
+      },
+      "ci_run_id": {
+        "type": "string",
+        "description": "CI run that produced the checked result, where one exists."
+      },
+      "test_ids": {
+        "type": "array",
+        "description": "Test IDs the event concerns.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "d24_ref": {
+        "type": "string",
+        "description": "Path of the D24 review record this event is mirrored in (card-level events)."
+      },
+      "supersedes": {
+        "type": "string",
+        "description": "Event ID this event corrects; the earlier event stays in the log.",
+        "pattern": "^EV-[0-9]{5}$"
+      },
+      "notes": {
+        "type": "string",
+        "description": "Short free-text note."
+      },
+      "details": {
+        "type": "object",
+        "description": "Type-specific fields; see the conditional schemas below."
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "test-gate"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pass",
+                "approvals",
+                "locked_files",
+                "pending_registered"
+              ],
+              "properties": {
+                "pass": {
+                  "type": "integer",
+                  "description": "1 for the first test gate of a card; 2 for the re-approval after an unlock.",
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "review_tier": {
+                  "type": "string",
+                  "description": "Card's review tier, which decides who may approve acceptance tests.",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "approvals": {
+                  "type": "array",
+                  "description": "Per-level approvals recorded at this gate.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "level",
+                      "test_ids",
+                      "approver_kind",
+                      "approver"
+                    ],
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "acceptance",
+                          "contract",
+                          "journey",
+                          "nfr",
+                          "characterization"
+                        ],
+                        "description": "Test level approved."
+                      },
+                      "test_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "IDs approved at this level."
+                      },
+                      "approver_kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "reviewer-agent"
+                        ],
+                        "description": "Human for high and medium tier acceptance tests and always for journey, NFR and characterization; reviewer-agent for low tier and generated contract tests."
+                      },
+                      "approver": {
+                        "type": "string",
+                        "description": "Name."
+                      }
+                    }
+                  }
+                },
+                "locked_files": {
+                  "type": "array",
+                  "description": "Paths added to or re-locked in test-lock.json at this gate.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "pending_registered": {
+                  "type": "array",
+                  "description": "Test IDs registered in pending.json at this gate (including re-registrations after an unlock).",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "contract_tests_confirmed": {
+                  "type": "array",
+                  "description": "CT-nn whose pending tests the Builder confirmed present without writing them.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "unlock"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "const": "human"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "unlocks"
+              ],
+              "properties": {
+                "unlocks": {
+                  "type": "array",
+                  "description": "Each locked test being revised or retired, with the reason from the card.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "test_id",
+                      "file",
+                      "action",
+                      "reason"
+                    ],
+                    "properties": {
+                      "test_id": {
+                        "type": "string",
+                        "description": "Locked test ID."
+                      },
+                      "file": {
+                        "type": "string",
+                        "description": "File removed from test-lock.json."
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "revise",
+                          "retire"
+                        ],
+                        "description": "Revise and re-lock, or retire."
+                      },
+                      "reason": {
+                        "type": "string",
+                        "description": "Reason recorded on the card under Locked tests to revise or retire."
+                      },
+                      "pending_removed": {
+                        "type": "boolean",
+                        "description": "True if a pending entry for this ID was removed."
+                      },
+                      "spec_change_ref": {
+                        "type": "string",
+                        "description": "D35 entry when the criterion or contract itself was wrong and the living spec rule ran first."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "nightly-run"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "result",
+                "environment"
+              ],
+              "properties": {
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "green",
+                    "red"
+                  ],
+                  "description": "Overall result of the nightly-tagged suite."
+                },
+                "environment": {
+                  "type": "string",
+                  "enum": [
+                    "development",
+                    "card-branch",
+                    "staging"
+                  ],
+                  "description": "Where it ran: nightly on development, on demand on a card branch, or in Validate on staging."
+                },
+                "passed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Nightly test IDs that passed."
+                },
+                "failed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Nightly test IDs that failed."
+                },
+                "pending_cleared": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Pending entries the orchestrator cleared on this green run (at the next session), appended to the owning cards' D24."
+                },
+                "defect_card": {
+                  "type": "string",
+                  "description": "Defect card created for a red run.",
+                  "pattern": "^TASK-[0-9]{3,}$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "integration-run"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "ci"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "run",
+                "trigger",
+                "commits",
+                "result"
+              ],
+              "properties": {
+                "run": {
+                  "type": "string",
+                  "description": "CI run ID or URL in the product repository."
+                },
+                "trigger": {
+                  "type": "string",
+                  "enum": [
+                    "merge",
+                    "nightly",
+                    "card"
+                  ],
+                  "description": "merge: after a merge to a code repository's main; nightly: the scheduled run; card: on demand with a card's branch in place of its repository's main (required at step 5 of a card that clears a journey test)."
+                },
+                "commits": {
+                  "type": "object",
+                  "description": "Commit tested, keyed by repository ID; for a card run, the card repository's entry is the card branch head.",
+                  "propertyNames": {
+                    "pattern": "^[a-z][a-z0-9-]*$"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{7,40}$"
+                  },
+                  "minProperties": 1
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "green",
+                    "red"
+                  ],
+                  "description": "Overall result of the journey tests in the run."
+                },
+                "journey_tests": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Journey test IDs run (JT-Fnn-Rn)."
+                },
+                "environment": {
+                  "type": "string",
+                  "description": "Where the run deployed the repositories (an ephemeral stack, development or staging)."
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "enum": [
+                "acceptance",
+                "rejection"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "human",
+                    "reviewer-agent"
+                  ]
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "review_tier": {
+                  "type": "string",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Card's review tier; sets the depth of human review."
+                },
+                "step5_run_id": {
+                  "type": "string",
+                  "description": "CI run of the step 5 check the acceptance relies on."
+                },
+                "pending_cleared": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Pending entries owned by this card and passing in the step 5 run, removed on acceptance."
+                },
+                "pending_left_nightly": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Nightly NFR entries the card is allowed to leave pending."
+                },
+                "enforcement_files_locked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Task 0 or Adoption Task 0 only: enforcement files added to the lock manifest on acceptance."
+                },
+                "feedback_ref": {
+                  "type": "string",
+                  "description": "Rejection only: D24 section holding the written feedback."
+                },
+                "round": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Approval round number (a rejection returns the card to step 4)."
+                },
+                "route": {
+                  "type": "string",
+                  "enum": [
+                    "person",
+                    "batch",
+                    "reviewer_sampling"
+                  ],
+                  "default": "person",
+                  "description": "Acceptance route. person: a person approved this pull request; batch: a person accepted it with other low-tier pull requests (D2 batch option); reviewer_sampling: low-tier card accepted on a passing final check under D2's reviewer_sampling option."
+                },
+                "sampled": {
+                  "type": "boolean",
+                  "description": "reviewer_sampling only: true when the card was drawn for a person's after-the-fact review."
+                },
+                "final_check_ref": {
+                  "type": "string",
+                  "pattern": "^EV-[0-9]{5}$",
+                  "description": "The review event (pass: final) whose result the acceptance relies on."
+                },
+                "pull_request": {
+                  "type": "string",
+                  "description": "Pull request number or URL approved or rejected."
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "actor": {
+                    "properties": {
+                      "kind": {
+                        "const": "reviewer-agent"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  }
+                },
+                "required": [
+                  "actor"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "type": {
+                    "const": "acceptance"
+                  },
+                  "details": {
+                    "required": [
+                      "route",
+                      "review_tier"
+                    ],
+                    "properties": {
+                      "route": {
+                        "const": "reviewer_sampling"
+                      },
+                      "review_tier": {
+                        "const": "low"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "details"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "merge"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "const": "orchestrator"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target",
+                "merge_base"
+              ],
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "description": "Branch merged into (main; for a hotfix, main after the release-tag branch)."
+                },
+                "merge_base": {
+                  "type": "string",
+                  "description": "Commit the three-way merge of test-lock.json and pending.json was computed against."
+                },
+                "hotfix": {
+                  "type": "boolean",
+                  "description": "True when merging a hotfix branch back to main."
+                },
+                "lock_added": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Lock entries united from the card branch."
+                },
+                "lock_removed_kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Removals made on either side under a logged authority that stay removed."
+                },
+                "pending_removed_kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Pending removals on either side that stay removed (not resurrected by the merge)."
+                },
+                "hash_conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Files whose hash changed on both sides; each needs an unlock before the merge completes."
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "squash"
+                  ],
+                  "default": "squash",
+                  "description": "Merge method; cards are always squash-merged, so main gets one commit per accepted card."
+                },
+                "pull_request": {
+                  "type": "string",
+                  "description": "Pull request number or URL merged."
+                },
+                "squash_commit": {
+                  "type": "string",
+                  "description": "The single commit on main for this card, recorded in docs/traceability.csv."
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "deploy"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "environment",
+                "result"
+              ],
+              "properties": {
+                "environment": {
+                  "type": "string",
+                  "enum": [
+                    "development",
+                    "staging",
+                    "production"
+                  ],
+                  "description": "Target environment; hotfix branches skip development."
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "success",
+                    "failed",
+                    "rolled-back"
+                  ],
+                  "description": "Outcome."
+                },
+                "release_tag": {
+                  "type": "string",
+                  "description": "Release tag for staging and production deployments."
+                },
+                "go_decision_ref": {
+                  "type": "string",
+                  "description": "Production only: D34 or D31 reference of the recorded go decision."
+                },
+                "triggered_by": {
+                  "type": "string",
+                  "description": "Human who triggered a staging or production deployment."
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "review"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "const": "reviewer-agent"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "level",
+                "pass",
+                "result",
+                "report_ref"
+              ],
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "phase",
+                    "card"
+                  ],
+                  "description": "phase: the phase review before a gate (REVIEW.md); card: the card review in Build & Verify (D24 and the pull request)."
+                },
+                "pass": {
+                  "type": "string",
+                  "enum": [
+                    "review",
+                    "final"
+                  ],
+                  "description": "review: the review pass, which returns must-fix and could-improve lists; final: the final check in a new session, pass or fail with no new suggestions."
+                },
+                "round": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2,
+                  "description": "Final-check round; at most two."
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "findings",
+                    "no-findings",
+                    "pass",
+                    "fail"
+                  ],
+                  "description": "Review pass: findings or no-findings. Final check: pass or fail."
+                },
+                "must_fix": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^RV-[0-9]{3,}$"
+                  },
+                  "description": "Review pass: must-fix findings raised. Final check: must-fix findings still failing."
+                },
+                "could_improve": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^RV-[0-9]{3,}$"
+                  },
+                  "description": "Review pass only: could-improve suggestions raised."
+                },
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "prepare",
+                    "baseline",
+                    "discover",
+                    "requirements",
+                    "design",
+                    "tasks",
+                    "build",
+                    "validate",
+                    "release"
+                  ],
+                  "description": "Phase reviewed (phase level), or build for a card review."
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "phase",
+                    "spec-change"
+                  ],
+                  "default": "phase",
+                  "description": "spec-change: the review of the whole phase output before a scoped re-gate."
+                },
+                "review_focus": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "challenger",
+                      "testability",
+                      "coverage",
+                      "security"
+                    ]
+                  },
+                  "description": "Review focus applied, from orchestration.json."
+                },
+                "model": {
+                  "type": "string",
+                  "description": "Model the Reviewer agent ran on."
+                },
+                "session": {
+                  "type": "string",
+                  "description": "Fresh session ID; never the producing agent's."
+                },
+                "report_ref": {
+                  "type": "string",
+                  "description": "Where the findings are: docs/0N-*/REVIEW.md (phase level) or the D24 path (card level)."
+                },
+                "pull_request": {
+                  "type": "string",
+                  "description": "Card level: pull request the review was posted on."
+                },
+                "spec_change_ref": {
+                  "type": "string",
+                  "pattern": "^SC-[0-9]{3,}$",
+                  "description": "spec-change mode: the D35 entry."
+                }
+              }
+            }
+          },
+          "required": [
+            "details"
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "impact-analysis"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ia_id",
+                "stage",
+                "report_ref"
+              ],
+              "properties": {
+                "ia_id": {
+                  "type": "string",
+                  "pattern": "^IA-[0-9]{3,}$",
+                  "description": "Impact report ID."
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "reported",
+                    "decided"
+                  ],
+                  "description": "reported: the Change Impact Analyzer wrote the report (actor agent); decided: a person chose the path (actor human)."
+                },
+                "report_ref": {
+                  "type": "string",
+                  "description": "Path docs/changes/IA-nnn.md."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "What raised the change: TASK-nnn blocker note, RV-nnn, FB-nnn, INC-nnn, CN-nnn or a stakeholder request."
+                },
+                "classification": {
+                  "type": "string",
+                  "enum": [
+                    "implementation",
+                    "card",
+                    "story",
+                    "design",
+                    "scope"
+                  ],
+                  "description": "Classification in the report."
+                },
+                "restart_point": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "discover",
+                    "requirements",
+                    "design",
+                    "tasks",
+                    "build"
+                  ],
+                  "description": "Earliest phase whose approved deliverable must change; none for implementation only."
+                },
+                "option_chosen": {
+                  "type": "string",
+                  "description": "decided only: the option the person chose."
+                },
+                "lanes_paused": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^L[0-9]+$"
+                  },
+                  "description": "Lanes the orchestrator paused for this change (also in state.json)."
+                },
+                "cards_paused": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^TASK-(H-)?[0-9]{3,}$"
+                  },
+                  "description": "Cards paused for this change."
+                },
+                "spec_change_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^SC-[0-9]{3,}$"
+                  },
+                  "description": "D35 entries this change leads to."
+                },
+                "decision_ref": {
+                  "type": "string",
+                  "pattern": "^DEC-[0-9]{3,}$",
+                  "description": "D34 entry for a phase restart, release move or Must deferral."
+                }
+              }
+            }
+          },
+          "required": [
+            "details"
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "change-note"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cn_id",
+                "phase",
+                "stage"
+              ],
+              "properties": {
+                "cn_id": {
+                  "type": "string",
+                  "pattern": "^CN-[0-9]{3,}$",
+                  "description": "Change note ID in the phase's PROGRESS.md."
+                },
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "prepare",
+                    "baseline",
+                    "discover",
+                    "requirements",
+                    "design",
+                    "tasks",
+                    "build",
+                    "validate",
+                    "release"
+                  ],
+                  "description": "Phase in progress."
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "raised",
+                    "confirmed",
+                    "analyzed",
+                    "approved",
+                    "edited",
+                    "checked",
+                    "handed-to-impact-analysis",
+                    "withdrawn"
+                  ],
+                  "description": "Stage reached: raised; confirmed by a person (when an agent raised it); analyzed (impact list written); approved (impact list approved because it spreads); edited (focused edit done); checked (Reviewer agent checked before and after); handed-to-impact-analysis (an approved deliverable was affected)."
+                },
+                "ids_touched": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "IDs on the impact list."
+                },
+                "ia_id": {
+                  "type": "string",
+                  "pattern": "^IA-[0-9]{3,}$",
+                  "description": "Impact report taking over, when the note reached approved work."
+                },
+                "progress_ref": {
+                  "type": "string",
+                  "description": "Path of the PROGRESS.md holding the note."
+                }
+              }
+            }
+          },
+          "required": [
+            "details"
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "re-gate"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "const": "human"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "phase",
+                "spec_change_ref",
+                "ia_id",
+                "phase_checks",
+                "review_result",
+                "review_ref"
+              ],
+              "properties": {
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "discover",
+                    "requirements",
+                    "design",
+                    "tasks",
+                    "build",
+                    "validate",
+                    "release"
+                  ],
+                  "description": "Phase re-gated for its own delta."
+                },
+                "spec_change_ref": {
+                  "type": "string",
+                  "pattern": "^SC-[0-9]{3,}$",
+                  "description": "D35 entry."
+                },
+                "ia_id": {
+                  "type": "string",
+                  "pattern": "^IA-[0-9]{3,}$",
+                  "description": "Impact report the path came from."
+                },
+                "phase_checks": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail"
+                  ],
+                  "description": "The phase's exit checks rerun over the whole phase output."
+                },
+                "review_result": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail"
+                  ],
+                  "description": "Final check of the Reviewer agent's spec-change review."
+                },
+                "review_ref": {
+                  "type": "string",
+                  "description": "REVIEW.md path holding the spec-change review."
+                },
+                "items_reworked": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Items the checks flagged and the owning agent reworked; others were left untouched."
+                }
+              }
+            }
+          },
+          "required": [
+            "details"
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "type": {
+              "const": "phase-gate"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "actor": {
+              "properties": {
+                "kind": {
+                  "const": "human"
+                }
+              }
+            },
+            "details": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "phase",
+                "review_ref",
+                "final_check"
+              ],
+              "properties": {
+                "phase": {
+                  "type": "string",
+                  "enum": [
+                    "prepare",
+                    "baseline",
+                    "discover",
+                    "requirements",
+                    "design",
+                    "tasks",
+                    "build",
+                    "validate",
+                    "release"
+                  ],
+                  "description": "Phase whose gate was approved."
+                },
+                "review_ref": {
+                  "type": "string",
+                  "description": "The phase's REVIEW.md presented with the gate."
+                },
+                "final_check": {
+                  "type": "string",
+                  "enum": [
+                    "pass",
+                    "fail"
+                  ],
+                  "description": "Final check result in REVIEW.md; a fail is presented only with every open must-fix finding waived."
+                },
+                "waivers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^DEC-[0-9]{3,}$"
+                  },
+                  "description": "D34 entries waiving open must-fix findings."
+                },
+                "summary_ref": {
+                  "type": "string",
+                  "description": "The phase's SUMMARY.md (gap report for Baseline)."
+                },
+                "document_versions": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Deliverable ID to approved version."
+                }
+              }
+            }
+          },
+          "required": [
+            "details"
+          ]
+        }
+      }
+    ]
+  },
+  "examples": [
+    [
+      {
+        "id": "EV-00003",
+        "type": "phase-gate",
+        "timestamp": "2026-09-21T12:00:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "M. Okafor"
+        },
+        "card": null,
+        "release": "MVP",
+        "details": {
+          "phase": "tasks",
+          "review_ref": "docs/04-tasks/REVIEW.md",
+          "final_check": "pass",
+          "waivers": [],
+          "summary_ref": "docs/04-tasks/SUMMARY.md",
+          "document_versions": {
+            "D18": "1.0",
+            "D19": "1.0",
+            "D20": "1.0"
+          }
+        }
+      },
+      {
+        "id": "EV-00004",
+        "type": "test-gate",
+        "timestamp": "2026-09-22T10:05:00Z",
+        "actor": {
+          "kind": "reviewer-agent",
+          "name": "reviewer-agent"
+        },
+        "card": "TASK-000",
+        "release": "MVP",
+        "branch": "card/TASK-000-walking-skeleton",
+        "commit": "4c1f9a2",
+        "d24_ref": "docs/05-build/reviews/TASK-000.md",
+        "details": {
+          "pass": 1,
+          "review_tier": "high",
+          "approvals": [
+            {
+              "level": "contract",
+              "test_ids": [
+                "CT-01",
+                "CT-02",
+                "CT-07",
+                "CT-08",
+                "CT-12"
+              ],
+              "approver_kind": "reviewer-agent",
+              "approver": "reviewer-agent"
+            },
+            {
+              "level": "nfr",
+              "test_ids": [
+                "NFR-01"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            }
+          ],
+          "locked_files": [
+            "tests/contract/auth/ct-01-login.spec.ts",
+            "tests/contract/auth/ct-02-refresh.spec.ts",
+            "tests/contract/orders/ct-07-create-order.spec.ts",
+            "tests/contract/orders/ct-08-order-total.spec.ts",
+            "tests/contract/exports/ct-12-export-orders.spec.ts",
+            "tests/nfr/nfr-01-ci-duration.spec.ts"
+          ],
+          "pending_registered": [
+            "CT-01",
+            "CT-02",
+            "CT-07",
+            "CT-08",
+            "CT-12"
+          ]
+        }
+      },
+      {
+        "id": "EV-00009",
+        "type": "acceptance",
+        "timestamp": "2026-09-25T15:30:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-000",
+        "release": "MVP",
+        "branch": "card/TASK-000-walking-skeleton",
+        "ci_run_id": "ci-run-4810",
+        "d24_ref": "docs/05-build/reviews/TASK-000.md",
+        "details": {
+          "review_tier": "high",
+          "step5_run_id": "ci-run-4810",
+          "pending_cleared": [],
+          "pending_left_nightly": [],
+          "enforcement_files_locked": [
+            ".github/workflows/sdlc-checks.yml",
+            ".github/workflows/sdlc-nightly.yml",
+            ".methodology/ci/sdlc-check.mjs"
+          ],
+          "round": 1
+        }
+      },
+      {
+        "id": "EV-00014",
+        "type": "test-gate",
+        "timestamp": "2026-10-02T09:15:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "branch": "card/TASK-010-create-order",
+        "commit": "9d2e7b1",
+        "test_ids": [
+          "TC-014.1",
+          "TC-014.2",
+          "JT-F03-MVP"
+        ],
+        "d24_ref": "docs/05-build/reviews/TASK-010.md",
+        "details": {
+          "pass": 1,
+          "review_tier": "medium",
+          "approvals": [
+            {
+              "level": "acceptance",
+              "test_ids": [
+                "TC-014.1",
+                "TC-014.2"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            },
+            {
+              "level": "journey",
+              "test_ids": [
+                "JT-F03-MVP"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            }
+          ],
+          "locked_files": [
+            "tests/acceptance/orders/create-order.spec.ts",
+            "tests/journey/f03-order-desk.journey.ts"
+          ],
+          "pending_registered": [
+            "JT-F03-MVP"
+          ],
+          "contract_tests_confirmed": [
+            "CT-07"
+          ]
+        }
+      },
+      {
+        "id": "EV-00019",
+        "type": "review",
+        "timestamp": "2026-10-08T11:00:00Z",
+        "actor": {
+          "kind": "reviewer-agent",
+          "name": "reviewer-agent"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "branch": "card/TASK-010-create-order",
+        "commit": "a41c9e0",
+        "d24_ref": "docs/05-build/reviews/TASK-010.md",
+        "details": {
+          "level": "card",
+          "pass": "review",
+          "result": "findings",
+          "must_fix": [
+            "RV-001"
+          ],
+          "could_improve": [
+            "RV-002"
+          ],
+          "phase": "build",
+          "model": "opus",
+          "session": "sess-7f21",
+          "report_ref": "docs/05-build/reviews/TASK-010.md",
+          "pull_request": "#41"
+        }
+      },
+      {
+        "id": "EV-00020",
+        "type": "review",
+        "timestamp": "2026-10-09T09:40:00Z",
+        "actor": {
+          "kind": "reviewer-agent",
+          "name": "reviewer-agent"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "branch": "card/TASK-010-create-order",
+        "commit": "c08d3f4",
+        "d24_ref": "docs/05-build/reviews/TASK-010.md",
+        "details": {
+          "level": "card",
+          "pass": "final",
+          "round": 1,
+          "result": "pass",
+          "must_fix": [],
+          "phase": "build",
+          "model": "opus",
+          "session": "sess-8a02",
+          "report_ref": "docs/05-build/reviews/TASK-010.md",
+          "pull_request": "#41"
+        }
+      },
+      {
+        "id": "EV-00021",
+        "type": "acceptance",
+        "timestamp": "2026-10-09T17:02:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "branch": "card/TASK-010-create-order",
+        "ci_run_id": "ci-run-5102",
+        "test_ids": [
+          "CT-07"
+        ],
+        "d24_ref": "docs/05-build/reviews/TASK-010.md",
+        "details": {
+          "review_tier": "medium",
+          "step5_run_id": "ci-run-5102",
+          "pending_cleared": [
+            "CT-07"
+          ],
+          "pending_left_nightly": [],
+          "round": 1,
+          "route": "person",
+          "pull_request": "#41",
+          "final_check_ref": "EV-00020"
+        }
+      },
+      {
+        "id": "EV-00022",
+        "type": "merge",
+        "timestamp": "2026-10-09T17:10:00Z",
+        "actor": {
+          "kind": "orchestrator",
+          "name": "sdlc-orchestrator[bot]"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "branch": "card/TASK-010-create-order",
+        "commit": "b77e410",
+        "details": {
+          "target": "main",
+          "method": "squash",
+          "pull_request": "#41",
+          "squash_commit": "b77e410",
+          "merge_base": "4c1f9a2",
+          "hotfix": false,
+          "lock_added": [
+            "tests/acceptance/orders/create-order.spec.ts",
+            "tests/journey/f03-order-desk.journey.ts"
+          ],
+          "lock_removed_kept": [],
+          "pending_removed_kept": [
+            "CT-07"
+          ],
+          "hash_conflicts": []
+        }
+      },
+      {
+        "id": "EV-00023",
+        "type": "deploy",
+        "timestamp": "2026-10-09T17:25:00Z",
+        "actor": {
+          "kind": "ci",
+          "name": "github-actions"
+        },
+        "card": "TASK-010",
+        "release": "MVP",
+        "commit": "b77e410",
+        "ci_run_id": "ci-run-5104",
+        "details": {
+          "environment": "development",
+          "result": "success"
+        }
+      },
+      {
+        "id": "EV-00033",
+        "type": "test-gate",
+        "timestamp": "2026-10-20T10:40:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-012",
+        "release": "MVP",
+        "branch": "card/TASK-012-order-total",
+        "commit": "e31c0d5",
+        "d24_ref": "docs/05-build/reviews/TASK-012.md",
+        "details": {
+          "pass": 1,
+          "review_tier": "medium",
+          "approvals": [
+            {
+              "level": "acceptance",
+              "test_ids": [
+                "TC-016.1",
+                "TC-016.2",
+                "TC-016.3"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            },
+            {
+              "level": "nfr",
+              "test_ids": [
+                "NFR-04"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            }
+          ],
+          "locked_files": [
+            "tests/acceptance/orders/order-total.spec.ts",
+            "tests/nfr/nfr-04-order-total-latency.spec.ts"
+          ],
+          "pending_registered": [
+            "NFR-04"
+          ],
+          "contract_tests_confirmed": [
+            "CT-08"
+          ]
+        }
+      },
+      {
+        "id": "EV-00034",
+        "type": "unlock",
+        "timestamp": "2026-10-21T14:05:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-012",
+        "release": "MVP",
+        "branch": "card/TASK-012-order-total",
+        "test_ids": [
+          "TC-016.3"
+        ],
+        "d24_ref": "docs/05-build/reviews/TASK-012.md",
+        "details": {
+          "unlocks": [
+            {
+              "test_id": "TC-016.3",
+              "file": "tests/acceptance/orders/order-total.spec.ts",
+              "action": "revise",
+              "reason": "Test asserted rounding of the sum; AC-016.3 specifies line-level rounding. Criterion confirmed correct, test wrong.",
+              "pending_removed": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "EV-00036",
+        "type": "test-gate",
+        "timestamp": "2026-10-21T16:20:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "J. Rivera"
+        },
+        "card": "TASK-012",
+        "release": "MVP",
+        "branch": "card/TASK-012-order-total",
+        "commit": "f90a2c7",
+        "d24_ref": "docs/05-build/reviews/TASK-012.md",
+        "details": {
+          "pass": 2,
+          "review_tier": "medium",
+          "approvals": [
+            {
+              "level": "acceptance",
+              "test_ids": [
+                "TC-016.1",
+                "TC-016.2",
+                "TC-016.3"
+              ],
+              "approver_kind": "human",
+              "approver": "J. Rivera"
+            }
+          ],
+          "locked_files": [
+            "tests/acceptance/orders/order-total.spec.ts"
+          ],
+          "pending_registered": []
+        }
+      },
+      {
+        "id": "EV-00037",
+        "type": "nightly-run",
+        "timestamp": "2026-10-24T02:30:00Z",
+        "actor": {
+          "kind": "ci",
+          "name": "github-actions"
+        },
+        "card": null,
+        "release": "MVP",
+        "branch": "main",
+        "ci_run_id": "ci-run-5590",
+        "test_ids": [
+          "NFR-01",
+          "NFR-04"
+        ],
+        "details": {
+          "result": "green",
+          "environment": "development",
+          "passed": [
+            "NFR-01",
+            "NFR-04"
+          ],
+          "failed": [],
+          "pending_cleared": []
+        }
+      },
+      {
+        "id": "EV-00038",
+        "type": "impact-analysis",
+        "timestamp": "2026-10-24T09:10:00Z",
+        "actor": {
+          "kind": "agent",
+          "name": "change-impact-analyzer"
+        },
+        "card": null,
+        "release": "MVP",
+        "details": {
+          "ia_id": "IA-004",
+          "stage": "reported",
+          "report_ref": "docs/changes/IA-004.md",
+          "source": "TASK-014 blocker note",
+          "classification": "design",
+          "restart_point": "design",
+          "lanes_paused": [
+            "L2"
+          ],
+          "cards_paused": [
+            "TASK-014",
+            "TASK-015"
+          ]
+        }
+      },
+      {
+        "id": "EV-00039",
+        "type": "impact-analysis",
+        "timestamp": "2026-10-24T14:30:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "M. Okafor"
+        },
+        "card": null,
+        "release": "MVP",
+        "details": {
+          "ia_id": "IA-004",
+          "stage": "decided",
+          "report_ref": "docs/changes/IA-004.md",
+          "option_chosen": "A",
+          "spec_change_refs": [
+            "SC-006"
+          ]
+        }
+      },
+      {
+        "id": "EV-00042",
+        "type": "re-gate",
+        "timestamp": "2026-10-26T16:00:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "M. Okafor"
+        },
+        "card": null,
+        "release": "MVP",
+        "details": {
+          "phase": "design",
+          "spec_change_ref": "SC-006",
+          "ia_id": "IA-004",
+          "phase_checks": "pass",
+          "review_result": "pass",
+          "review_ref": "docs/03-design/REVIEW.md",
+          "items_reworked": [
+            "CT-07"
+          ]
+        }
+      },
+      {
+        "id": "EV-00043",
+        "type": "change-note",
+        "timestamp": "2026-10-27T10:00:00Z",
+        "actor": {
+          "kind": "human",
+          "name": "A. Product owner"
+        },
+        "card": null,
+        "release": "MVP",
+        "details": {
+          "cn_id": "CN-003",
+          "phase": "validate",
+          "stage": "confirmed",
+          "ids_touched": [
+            "UAT-F03-2"
+          ],
+          "progress_ref": "docs/06-validate/PROGRESS.md"
+        }
+      },
+      {
+        "id": "EV-00044",
+        "type": "integration-run",
+        "timestamp": "2026-10-27T11:20:00Z",
+        "actor": {
+          "kind": "ci",
+          "name": "github-actions"
+        },
+        "card": "TASK-016",
+        "release": "MVP",
+        "repository": "product",
+        "details": {
+          "run": "8812345",
+          "trigger": "card",
+          "commits": {
+            "product": "4f1c2ab",
+            "frontend": "9e07d13",
+            "backend": "c2b5a90"
+          },
+          "result": "green",
+          "journey_tests": [
+            "JT-F03-MVP"
+          ],
+          "environment": "ephemeral"
+        },
+        "notes": "Illustrative split-layout entry; Consenz itself uses one repository."
+      }
+    ]
+  ]
+}

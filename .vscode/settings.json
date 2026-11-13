@@ -1,0 +1,12 @@
+{
+  "json.schemas": [
+    { "fileMatch": ["/.sdlc/orchestration.json"], "url": "./.methodology/schemas/orchestration.schema.json" },
+    { "fileMatch": ["/.sdlc/state.json"], "url": "./.methodology/schemas/state.schema.json" },
+    { "fileMatch": ["/.sdlc/test-lock.json"], "url": "./.methodology/schemas/test-lock.schema.json" },
+    { "fileMatch": ["/.sdlc/pending.json"], "url": "./.methodology/schemas/pending.schema.json" },
+    { "fileMatch": ["/.sdlc/events.json"], "url": "./.methodology/schemas/events.schema.json" }
+  ],
+  "files.readonlyInclude": { ".methodology/**": true, ".claude/agents/**": true, ".claude/commands/**": true },
+  "markdown.preview.breaks": false,
+  "explorer.sortOrder": "default"
+}

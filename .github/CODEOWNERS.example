@@ -1,0 +1,24 @@
+# CODEOWNERS template for an AI-Enabled SDLC project.
+# Installed by Task 0 (or Adoption Task 0) as .github/CODEOWNERS; recorded in D1 §3.1.
+# Replace <@org/sdlc-approvers> with a human owner group named in D1 (never an agent or bot account).
+# With branch protection on main ("Require review from Code Owners"), a person must approve
+# every pull request that touches these paths. Agent tokens cannot change this file
+# (they push branches and open pull requests only); only the orchestrator identity merges.
+
+# Locked tests and test helpers: changed only through the unlock procedure
+/tests/                     <@org/sdlc-approvers>
+
+# Orchestrator state: written only by the orchestrator identity; CI validates every change
+/.sdlc/                     <@org/sdlc-approvers>
+
+# Pinned methodology assets: read-only, changed only by upgrading the pin
+/.methodology/              <@org/sdlc-approvers>
+
+# CI workflows, including the locked enforcement files
+/.github/workflows/         <@org/sdlc-approvers>
+
+# Agent charter (D17); Commands and Learned rules change only after human approval
+/CLAUDE.md                  <@org/sdlc-approvers>
+
+# This file itself
+/.github/CODEOWNERS         <@org/sdlc-approvers>

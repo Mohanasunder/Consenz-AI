@@ -1,0 +1,87 @@
+# SDLC checks for the project repository (one-repository layout) or the
+# product repository (split layout).
+#
+# Task 0 (or Adoption Task 0) copies this file to .github/workflows/ and fills in
+# the "Run the per-card suite" step with the charter's test command. On Task 0's
+# acceptance the orchestrator locks this file: after that it changes only
+# through the unlock procedure, with a person's approval.
+#
+# Make both jobs required status checks in the branch protection for main.
+# Set the repository variable SDLC_ORCHESTRATOR_IDENTITY to the orchestrator's
+# commit name or email (comma list if several).
+
+name: sdlc-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  method:
+    name: Method checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate .sdlc files against their schemas
+        run: |
+          for f in orchestration state test-lock pending events; do
+            if [ -f ".sdlc/$f.json" ]; then
+              npx -y -p ajv-cli@5 -p ajv-formats@2 ajv validate --spec=draft2020 -c ajv-formats \
+                -s ".methodology/schemas/$f.schema.json" -d ".sdlc/$f.json"
+            fi
+          done
+
+      - name: Locked tests, pending registry, plan, build plan, .sdlc authors (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          SDLC_ORCHESTRATOR_IDENTITY: ${{ vars.SDLC_ORCHESTRATOR_IDENTITY }}
+        run: node .methodology/ci/sdlc-check.mjs all --base "${{ github.event.pull_request.base.sha }}"
+
+      # On main, commits arrive as squash merges, so the author check runs on the
+      # pull request instead.
+      - name: Locked tests, pending registry, plan, build plan (main)
+        if: github.event_name == 'push'
+        run: node .methodology/ci/sdlc-check.mjs locks,pending,plan,state --base "${{ github.event.before }}"
+
+  tests:
+    name: Tests (only pending tests may fail)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ---- Task 0 fills in this step for the project's stack ----
+      # Run every test except those tagged "@sdlc nightly", and write JUnit XML
+      # into test-results/. Each test's name must include its ID (TC-014.1,
+      # CT-07, JT-F03-MVP, NFR-04, CH-001). The step may fail: pending tests are
+      # expected to fail. The next step decides whether the build passes.
+      - name: Run the per-card suite
+        continue-on-error: true
+        run: |
+          echo "Task 0 replaces this with the test command from the charter (CLAUDE.md, Commands)."
+          exit 1
+
+      - name: Only pending tests may fail; a card's own tests must pass
+        run: |
+          BRANCH="${{ github.head_ref || github.ref_name }}"
+          CARD=$(echo "$BRANCH" | grep -oE 'TASK-(H-)?[0-9]{3,}' | head -1 || true)
+          if [ -n "$CARD" ]; then
+            node .methodology/ci/sdlc-check.mjs results --junit test-results --card "$CARD" --head "${{ github.event.pull_request.head.sha || github.sha }}"
+          else
+            node .methodology/ci/sdlc-check.mjs results --junit test-results
+          fi

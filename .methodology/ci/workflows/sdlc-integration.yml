@@ -1,0 +1,114 @@
+# Integration pipeline (split layout only), in the product repository.
+#
+# Checks out every code repository listed in .sdlc/orchestration.json at given
+# commits (default: each one's main), starts the product, and runs the journey
+# tests in tests/journey/. It runs after a merge to a code repository's main
+# (repository_dispatch "code-merged"), nightly, and on demand for a card branch
+# (workflow_dispatch with that card's branch commit), which a feature's last
+# card needs at step 5.
+#
+# The product repository's Task 0 card copies this file to .github/workflows/
+# and fills in the "Start the product and run the journey tests" step. It is
+# locked on that card's acceptance. The result is uploaded as the artifact
+# "integration-result"; the orchestrator logs it as an integration-run event.
+#
+# Set in the product repository:
+#   secret SDLC_CODE_REPOS_TOKEN  read-only token for every code repository
+
+name: sdlc-integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: 'Commits to test, as JSON keyed by repository ID, e.g. {"backend":"c2b5a90"}. Missing repositories use main.'
+        required: false
+        default: "{}"
+      card:
+        description: "Card whose branch is being tested (TASK-nnn), or empty"
+        required: false
+        default: ""
+  repository_dispatch:
+    types: [code-merged]
+  schedule:
+    - cron: "0 2 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Journey tests across repositories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out every code repository at its commit
+        env:
+          TOKEN: ${{ secrets.SDLC_CODE_REPOS_TOKEN }}
+          COMMITS: ${{ github.event.inputs.commits || toJSON(github.event.client_payload.commits) || '{}' }}
+        run: |
+          node -e '
+            const fs = require("fs"), { execSync } = require("child_process");
+            const orch = JSON.parse(fs.readFileSync(".sdlc/orchestration.json", "utf8"));
+            let want = {}; try { want = JSON.parse(process.env.COMMITS || "{}") || {}; } catch {}
+            const tested = {};
+            tested[orch.repositories.find(r => r.role === "product").id] = execSync("git rev-parse HEAD").toString().trim();
+            for (const r of orch.repositories.filter(r => r.role === "code")) {
+              const url = r.url.replace("https://", `https://x-access-token:${process.env.TOKEN}@`);
+              execSync(`git clone --quiet ${url} ${r.folder}`, { stdio: "inherit" });
+              const ref = want[r.id] || r.default_branch || "main";
+              execSync(`git -C ${r.folder} checkout --quiet ${ref}`, { stdio: "inherit" });
+              tested[r.id] = execSync(`git -C ${r.folder} rev-parse HEAD`).toString().trim();
+            }
+            fs.writeFileSync("integration-commits.json", JSON.stringify(tested));
+            console.log("Testing", tested);
+          '
+
+      # ---- The product repository's Task 0 fills in this step ----
+      # Build and start every repository's part (an ephemeral stack), run the
+      # journey tests in tests/journey/, and write JUnit XML into test-results/.
+      - name: Start the product and run the journey tests
+        continue-on-error: true
+        run: |
+          echo "Task 0 replaces this with the integration commands from the product charter."
+          exit 1
+
+      - name: Journey results and report
+        env:
+          CARD: ${{ github.event.inputs.card }}
+          TRIGGER: ${{ github.event_name == 'workflow_dispatch' && 'card' || (github.event_name == 'schedule' && 'nightly' || 'merge') }}
+        run: |
+          set +e
+          if [ -n "$CARD" ]; then
+            node .methodology/ci/sdlc-check.mjs results --junit test-results --card "$CARD" --in-integration
+          else
+            node .methodology/ci/sdlc-check.mjs results --junit test-results
+          fi
+          CODE=$?
+          node -e '
+            const fs = require("fs");
+            const commits = JSON.parse(fs.readFileSync("integration-commits.json", "utf8"));
+            const short = Object.fromEntries(Object.entries(commits).map(([k, v]) => [k, v.slice(0, 7)]));
+            const report = {
+              run: process.env.GITHUB_RUN_ID,
+              trigger: process.env.TRIGGER === "card" && !process.env.CARD ? "merge" : process.env.TRIGGER,
+              card: process.env.CARD || null,
+              commits: short,
+              result: process.argv[1] === "0" ? "green" : "red",
+            };
+            fs.writeFileSync("integration-result.json", JSON.stringify(report, null, 2));
+            console.log(JSON.stringify(report));
+          ' "$CODE"
+          exit $CODE
+
+      - name: Upload the result for the orchestrator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-result
+          path: integration-result.json
+          if-no-files-found: warn

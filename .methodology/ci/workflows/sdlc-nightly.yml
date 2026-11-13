@@ -1,0 +1,50 @@
+# Nightly run of the tests tagged "@sdlc nightly" (usually NFR tests such as
+# load or latency), on the development environment.
+#
+# Task 0 copies this file to .github/workflows/ and fills in the test step. It
+# is locked on Task 0's acceptance. The result is uploaded as the artifact
+# "nightly-result"; the orchestrator reads it (gh run download), logs a
+# nightly-run event, clears nightly pending entries on green, and asks for a
+# defect card on red.
+
+name: sdlc-nightly
+
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    name: Nightly tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # ---- Task 0 fills in this step for the project's stack ----
+      # Run only the tests tagged "@sdlc nightly" against the development
+      # environment and write JUnit XML into test-results/.
+      - name: Run the nightly tests
+        continue-on-error: true
+        run: |
+          echo "Task 0 replaces this with the nightly test command from the charter."
+          exit 1
+
+      - name: Nightly report
+        run: node .methodology/ci/sdlc-check.mjs nightly --junit test-results --out nightly-result.json
+
+      - name: Upload the result for the orchestrator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-result
+          path: nightly-result.json
+          if-no-files-found: warn
