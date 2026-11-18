@@ -1,116 +1,59 @@
 ---
 id: summary
-title: Phase summary — <phase name>
-phase: <0–7>                 # Baseline uses the gap report template instead
-release: <MVP | R2 | ...>    # omit for Prepare and Discover & Frame, which run once for the product
-status: draft                # draft | in-review | approved
+title: Phase summary — Prepare
+phase: 0
+status: draft
 version: 0.1
-approved_by:
-approved_on:
-mode: create                 # create | ingest | reconstruct | mixed
 ---
 
-# Phase summary — <phase name> (<release>)
+# Phase summary — Prepare
 
-**Purpose:** A half-page handoff that lets the next phase agent load the decisions, constraints and open items of this phase without opening its full documents; drafted by the phase agent (the Reviewer agent for Build & Verify) and approved with the phase gate.
+## 1. What was produced
 
-**Path:** `docs/0N-*/SUMMARY.md` (`docs/00-prepare/` to `docs/07-release/`). Keep it to roughly half a page; the documents listed in section 4 hold the detail. At the gate it is presented together with the Reviewer agent's report, `REVIEW.md` in the same folder; the summary does not repeat the findings, it references the report in section 4. The phase's `PROGRESS.md` (the working map, with change notes CN-nnn) stays in the folder and is not summarized here.
-
-**Provenance legend:** decisions and constraints end with `[stated]`, `[proposed]`, `[inferred: <citation>]` or `[confirmed]`; a summary normally restates approved content, so most lines are `[confirmed]`.
-
-## 1. Decisions made (required)
-
-The decisions this phase settled that a later agent must respect. Reference the document and ID; do not restate the reasoning.
-
-| Decision | Where recorded (document, ID) | Provenance |
+| Deliverable | Path | Status |
 |---|---|---|
-| <decision in one line> | <D-nn section / ADR-nnn / D34 entry> | [confirmed] |
-| MVP contains F-01, F-02, F-04 at the depth in D5 section 3 (example) | D5 v1.0 | [confirmed] |
+| D1 — Engagement setup | `docs/00-prepare/engagement-setup.md` | drafted |
+| D2 — Orchestration plan | `docs/00-prepare/orchestration-plan.md` | drafted |
+| Machine copy | `.sdlc/orchestration.json` | drafted |
+| State | `.sdlc/state.json` | drafted |
+| Events log | `.sdlc/events.json` | drafted (empty) |
+| Product repo test lock | `.sdlc/test-lock.json` | drafted (empty) |
+| Product repo pending | `.sdlc/pending.json` | drafted (empty) |
+| Code repo test lock | `aplx-py-project-genie/.sdlc/test-lock.json` | drafted (empty) |
+| Code repo pending | `aplx-py-project-genie/.sdlc/pending.json` | drafted (empty) |
 
-## 2. Constraints set (required)
+## 2. Key decisions
 
-Rules, boundaries and limits a later phase inherits: scope boundary, non-goals, NFR targets, locked contracts, forbidden actions, review tiers.
+1. **Split layout confirmed.** The existing product code lives in `ApplexusLabsPrivate/aplx-py-project-genie` (a separate GitHub organisation from the SDLC product repo). This meets the split-layout criterion (existing product, separate repositories).
+2. **Incremental adoption.** 178 Python source files and 4 partial tests already exist. New features and significant enhancements will adopt the SDLC method; existing code is characterisation-tested before being changed. Full Baseline reconstruction targets only what is needed for the first MVP increment.
+3. **Models.** sonnet for most producing agents; opus for the Design phase (ADRs, threat model) and all Reviewer agent instances (different model from producer to avoid shared blind spots).
+4. **Session ceiling: 4 / lanes: 2.** Single approver; keeping lanes to 2 avoids a review backlog.
+5. **Budget: $500 USD / month, alert at 80%.** No budget was stated; $500 is proposed as a starting floor.
+6. **Baseline plan.** Design agent reconstructs D10–D17 in Reconstruct mode from the code and `.cursor/rules/` conventions; Discovery agent reconstructs D3 (feature inventory) from the API surface. Citation sample 10% (min 20 statements), tolerance 20%.
 
-- <constraint> (<document, ID>) [confirmed]
-- <constraint> [confirmed]
+## 3. Constraints and risks
 
-## 3. Open items (required)
-
-What this phase left unresolved and who owns it. Items entering the next phase as work are named by ID.
-
-| Item | Owner (person or agent) | Needed by (phase or gate) | Tracked in (D4 R-nn / Open questions of D-nn / D34) |
+| # | Item | Impact | Mitigation |
 |---|---|---|---|
-| <item> | <owner> | <phase or gate> | <ref> |
+| C-1 | No existing CI pipeline in either repository | Agents cannot trigger CI until Task 0 adds workflows | Task 0 is the first build card; it sets up GitHub Actions |
+| C-2 | Only 4 existing tests; test coverage unknown | Baseline D16 may show significant gaps | Characterisation tests pin existing behaviour before any change |
+| C-3 | Single approver for all gates | Slower throughput; review-queue limit of 3 helps | Weekly cadence proposed; gates can be done in a single review session |
+| C-4 | LLM API provider not confirmed (Azure OpenAI vs OpenAI) | May affect agent configuration and cost | Open question OQ-2; to be answered before Baseline starts |
+| C-5 | Dev/staging/production environments not yet confirmed | Cannot complete D1 §3 readiness items 2 and 7 | Open question OQ-1; not blocking the Prepare gate if waived by the delivery lead |
 
-## 4. Documents of this phase (required)
+## 4. Open items going to the gate
 
-| ID | Document | Path | Version | Status |
-|---|---|---|---|---|
-| <D-nn> | <name> | `docs/0N-*/<file>` | <x.y> | approved |
-| REVIEW | Review report (final check: <pass / fail>; open must-fix findings: <n>; waivers: <DEC-nnn>) | `docs/0N-*/REVIEW.md` | <x.y> | final |
-| PROGRESS | Progress log (change notes: <CN-nnn, ... / none>) | `docs/0N-*/PROGRESS.md` | — | draft |
-
-## 5. Phase-specific notes (optional)
-
-Fill only what applies to this phase; delete the rest.
-
-- **Prepare:** product classification (new / existing); approver per gate (ROLE-nn list in D1); session limit and budget; D2 version and `methodology_version` in `.sdlc/orchestration.json`; for existing products, Baseline plan scope and time box.
-- **Discover & Frame:** MVP goal in one line; scope boundary for the first Requirements Specification pass (F-IDs).
-- **Requirements Specification:** Must ratio across Business-feature stories (<nn percent>; above roughly 60 percent the approver defended it in <D34 ref>); confirmed D5 version; Discovery deltas raised.
-- **Design & Guardrail:** architecture in one line; ADRs added (ADR-nnn list); contracts count (CT-nn range); charter version; spikes run and deleted.
-- **Task Design:** committed set size (stories, cards); deferred stories count; Task 0 / Adoption Task 0 card ID; high-uncertainty cards; milestones.
-- **Build & Verify (drafted by the Reviewer agent after the release's last card is accepted):** cards accepted (TASK-nnn range); unlocks performed; charter rules added (D25); recurring review findings; pending entries remaining (nightly NFR only) and deferred-only contract tests still failing.
-- **Validate:** suites run on staging per level; defects raised as cards; residual risk judgment; UAT sign-off reference.
-- **Release & Learn:** go/no-go reference; release evaluation decision (proceed / pivot / stop); feedback entering the next cycle and its entry point.
-
-## 6. Overrides and gate notes (optional)
-
-Soft-gate overrides or out-of-order runs during this phase, each with its D34 entry.
-
-| Override | D34 entry | Approved by |
+| # | Item | Blocking gate? |
 |---|---|---|
-| <override> | <ref> | <name> |
+| OQ-1 | Environment URLs for dev / staging / production | No — delivery lead may waive at gate; must be resolved before Baseline |
+| OQ-2 | LLM API provider (Azure OpenAI vs OpenAI) | No — proposed as [proposed]; must be confirmed before Baseline |
+| OQ-3 | Budget acceptance ($500/month) | No — proposed default; must be confirmed before build starts |
+| OQ-4 | GitHub guided setup (branch protection for both repos) | No — noted as pending in D1 §10; delivery lead applies after gate |
 
-## Open questions (required)
+## 5. What comes next
 
-Questions about the summary itself that the drafting agent could not resolve (open work items go in section 3).
-
-| # | Question | Who should answer |
-|---|---|---|
-| 1 | <question> | <name or role> |
-
-## Gap list (required in Ingest and Reconstruct mode, otherwise "none")
-
-| Document | Unfilled required sections (from that document's Gap list) |
-|---|---|
-| <D-nn> | <sections> |
-
-## Traceability
-
-- Links up to: the summaries of earlier phases; the charter (D17) once it exists.
-- Links down to: the next phase agent's inputs; IDs introduced in this phase (F-nn, REQ-nnn, AC-nnn.n, NFR-nn, CT-nn, TS-nn, ADR-nnn, TASK-nnn, TC-nnn.n, JT-Fnn-Rn as applicable).
-
-## Quality checklist (must-fix criteria)
-
-Used by the phase agent's self-check, the Reviewer agent's final check and the approver.
-
-- [ ] It fits on about half a page.
-- [ ] It lists the decisions made, constraints set and open items, each with the ID it concerns.
-- [ ] It lists every document of the phase with path and version, plus REVIEW.md and PROGRESS.md.
-- [ ] It references REVIEW.md rather than repeating findings.
-- [ ] Nothing `[proposed]` or `[inferred]` is presented as confirmed.
-
-## Approval
-
-| Version | Approved by | Approved on | Gate |
-|---|---|---|---|
-| 0.1 | | | <phase name> gate |
-
-<!-- AGENT GUIDANCE
-Phase: every phase (Prepare, Discover & Frame, Requirements Specification, Design & Guardrail, Task Design, Build & Verify, Validate, Release & Learn); the Baseline stage uses the gap report template. Produced by: the phase agent for its own phase (orchestrator for Prepare; Discovery, Requirements, Design, Task design, Validation, Release); for Build & Verify the Reviewer agent drafts docs/05-build/SUMMARY.md after the release's last card is accepted. Approved by: the human, with the phase gate.
-Create mode: write it last, from the phase's approved documents. Half a page: decisions, constraints, open items, document list. Reference IDs instead of restating content. The next phase agent loads the summaries of all earlier phases plus the charter and opens a full document only when its task needs it; the Builder never loads summaries (it loads only the charter, its card, context pack and feature handoff note), so do not write the summary for the Builder.
-Ingest mode: when the phase's documents were ingested, roll their Gap lists up into this summary's Gap list so the next agent knows which sections are unfilled.
-Reconstruct mode: the Baseline stage is its own stage with its own gate, between Prepare and Discover & Frame; its summary is the gap report (docs/baseline/SUMMARY.md), which has its own template, and its outputs are the D3 feature inventory, D10, D12, D13, D16, D17 and, where evidence exists, D8 and D11, all with header status baseline (no stories, no characterization tests). For a phase run in Reconstruct mode, roll up the gap lists as in Ingest mode and keep the inferred tags visible.
-Must not: restate full documents; copy or restate the Reviewer agent's findings (reference REVIEW.md); include detail the next agent would need to check again; present proposed or inferred items as confirmed; be loaded by the Builder.
-Gate check: "Every phase ends with a half-page phase summary (docs/0N-*/SUMMARY.md): the decisions made, constraints set, open items, and a list of the phase's documents." "Summaries are drafted by the phase agent and approved with the phase gate; the Build & Verify summary is drafted by the Reviewer agent after the release's last card is accepted." "Every phase gate, Prepare and Baseline included, is preceded by the phase's Reviewer agent; the orchestrator presents the gate only with a review report whose must-fix findings are resolved or waived."
--->
+After the Prepare gate is approved:
+1. **Guided setup** — delivery lead applies branch protection and CODEOWNERS on both repositories per D1 §10.
+2. **Baseline** — Design agent reconstructs D10–D17 from `aplx-py-project-genie/`; Discovery agent reconstructs D3; Reviewer runs the phase review with citation sampling.
+3. **Baseline gate** — delivery lead confirms or corrects the D3 feature inventory and D17 charter; accepts the gap report.
+4. **Discover & Frame** — once Baseline is confirmed, the discovery loop begins for the first MVP release.

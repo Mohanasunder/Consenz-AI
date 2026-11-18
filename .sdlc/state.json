@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "project": "Consenz AI",
+  "current": {
+    "phase": "baseline",
+    "phase_number": null,
+    "release": null,
+    "hotfix_in_progress": null,
+    "next_action": "Start Baseline: run Design agent (instance 1 — backend) in Reconstruct mode on aplx-py-project-genie/"
+  },
+  "orchestration": {
+    "d2_version": "1.0",
+    "applied_at_phase": "prepare",
+    "applied_on": "2026-11-14",
+    "pending_d2_version": null
+  },
+  "baseline": {
+    "status": "in-progress",
+    "adoption_mode": "incremental"
+  },
+  "gates": [
+    {
+      "gate": "prepare",
+      "status": "approved",
+      "approved_by": "Ganesan Mohanasundaram",
+      "approved_on": "2026-11-18",
+      "documents": [
+        {"id": "D1", "version": "1.0", "status": "approved", "path": "docs/00-prepare/engagement-setup.md"},
+        {"id": "D2", "version": "1.0", "status": "approved", "path": "docs/00-prepare/orchestration-plan.md"}
+      ],
+      "review": {
+        "report": "docs/00-prepare/REVIEW.md",
+        "final_check": "fail",
+        "rounds": 2,
+        "open_must_fix": 0,
+        "declined_suggestions": ["RV-014", "RV-016", "RV-019", "RV-020", "RV-022"],
+        "waived": [
+          {"finding": "RV-005", "d34_ref": "DEC-001"},
+          {"finding": "RV-006", "d34_ref": "DEC-002"},
+          {"finding": "RV-007", "d34_ref": "DEC-003"}
+        ]
+      }
+    }
+  ],
+  "cards": [],
+  "updated_at": "2026-11-18T00:00:00Z",
+  "updated_by": "Mohanasunder"
+}

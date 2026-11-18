@@ -1,0 +1,209 @@
+{
+  "methodology_version": "1.5",
+  "d2_version": "0.1",
+  "repositories": [
+    {
+      "id": "consenz-ai",
+      "role": "product",
+      "url": "https://github.com/Mohanasunder/Consenz-AI.git",
+      "folder": ".",
+      "default_branch": "main",
+      "holds": "SDLC orchestration, methodology assets, docs, journey tests, integration pipeline"
+    },
+    {
+      "id": "aplx-py-project-genie",
+      "role": "code",
+      "url": "https://github.com/ApplexusLabsPrivate/aplx-py-project-genie.git",
+      "folder": "aplx-py-project-genie",
+      "default_branch": "main",
+      "holds": "FastAPI Python backend, services, routers, database layer, migrations"
+    },
+    {
+      "id": "aplx-react-project-genie",
+      "role": "code",
+      "url": "https://github.com/ApplexusLabsPrivate/aplx-react-project-genie.git",
+      "folder": "aplx-react-project-genie",
+      "default_branch": "main",
+      "holds": "TypeScript/React frontend, components, pages, services, API client"
+    }
+  ],
+  "session_limit": 4,
+  "lane_limit": 2,
+  "review_queue_limit": 3,
+  "low_risk_acceptance": {
+    "mode": "none"
+  },
+  "change_impact_analyzer": {
+    "model": "sonnet"
+  },
+  "budget": {
+    "monthly_usd": 500,
+    "alert_at_pct": 80
+  },
+  "phases": {
+    "prepare": {
+      "agents": [
+        {
+          "role": "orchestrator",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "coverage"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "baseline": {
+      "agents": [
+        {
+          "role": "design",
+          "mode": "reconstruct",
+          "model": "sonnet"
+        },
+        {
+          "role": "discovery",
+          "mode": "reconstruct",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "coverage"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full",
+      "citation_sample_pct": 10,
+      "citation_sample_min": 20,
+      "citation_tolerance_pct": 20
+    },
+    "discover": {
+      "agents": [
+        {
+          "role": "discovery",
+          "mode": "create",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "challenger"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "requirements": {
+      "agents": [
+        {
+          "role": "requirements",
+          "mode": "create",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "testability",
+        "coverage"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "design": {
+      "agents": [
+        {
+          "role": "design",
+          "mode": "create",
+          "model": "opus"
+        }
+      ],
+      "review_focus": [
+        "security",
+        "coverage"
+      ],
+      "reviewer_model": "sonnet",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "tasks": {
+      "agents": [
+        {
+          "role": "task-design",
+          "mode": "create",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "coverage"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "build": {
+      "agents": [
+        {
+          "role": "builder",
+          "model": "sonnet",
+          "per": "lane"
+        },
+        {
+          "role": "reviewer",
+          "model": "opus",
+          "per": "card"
+        }
+      ],
+      "review_focus": [
+        "coverage"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "validate": {
+      "agents": [
+        {
+          "role": "validation",
+          "mode": "create",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "coverage",
+        "security"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    },
+    "release": {
+      "agents": [
+        {
+          "role": "release",
+          "mode": "create",
+          "model": "sonnet"
+        }
+      ],
+      "review_focus": [
+        "challenger"
+      ],
+      "reviewer_model": "opus",
+      "max_review_rounds": 2,
+      "review_pass_scope": "full"
+    }
+  },
+  "escalation": {
+    "to": "delivery-lead",
+    "on": [
+      "agent_failed_twice",
+      "model_unavailable",
+      "lane_blocked",
+      "budget_alert",
+      "review_failed_twice",
+      "sampling_failed",
+      "plan_gap"
+    ]
+  },
+  "generated_at": "2026-11-14T00:00:00Z",
+  "generated_by": "Mohanasunder"
+}
