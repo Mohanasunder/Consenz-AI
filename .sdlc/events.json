@@ -6,9 +6,106 @@
     "approved_by": "Ganesan Mohanasundaram",
     "approved_on": "2026-11-18",
     "d2_version": "1.0",
-    "waivers": ["W-001", "W-002", "W-003"],
+    "waivers": ["DEC-001", "DEC-002", "DEC-003"],
     "decisions": ["D-001 (OQ-6 react repo)", "D-002 (OQ-8 rename master)", "D-003 (OQ-3 budget)", "D-004 (could-improve suggestions)"],
     "next_phase": "baseline",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "phase-started",
+    "phase": "baseline",
+    "started_on": "2026-11-18",
+    "d2_version": "1.0",
+    "note": "Design instance 1 (backend) starting",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "design",
+    "instance": "1 (backend reconstruct)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": [
+      "CLAUDE.md (D17 backend section)",
+      "docs/baseline/D10-architecture.md",
+      "docs/baseline/D11-adrs.md",
+      "docs/baseline/D12-data-model.md",
+      "docs/baseline/D13-contracts-provider.md",
+      "docs/baseline/D16-test-strategy.md",
+      "docs/baseline/GAP-REPORT.md",
+      "docs/baseline/PROGRESS.md",
+      "docs/baseline/SUMMARY.md"
+    ],
+    "note": "Backend reconstruct complete; 41 CT-nn groups, 5 ADRs, 7 major gaps. Instance 2 (frontend) next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "design",
+    "instance": "2 (frontend reconstruct)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": [
+      "docs/baseline/D13-contracts-consumer.md",
+      "CLAUDE.md (D17 frontend section appended)",
+      "docs/baseline/GAP-REPORT.md (§12 frontend gaps appended)",
+      "docs/baseline/SUMMARY.md (status updated)",
+      "docs/baseline/PROGRESS.md (instance 2 entry appended)"
+    ],
+    "note": "Frontend reconstruct complete; 28 CT-nn matched, 2 mismatches (CT-02, CT-30), 10 consumer-only endpoints, 3 provider-only. Discovery next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "discovery",
+    "instance": "1 (feature inventory — Baseline)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": [
+      "docs/baseline/D3-feature-inventory.md"
+    ],
+    "note": "75 features: 59 Active, 10 Partial, 6 Legacy stub. GAP-REPORT.md §13 appended by orchestrator. Reviewer next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "reviewer",
+    "instance": "review pass 1 (Baseline citation sampling)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": ["docs/baseline/REVIEW.md"],
+    "note": "598 citations; sample 60; 0 definitive failures; PASS on tolerance. 2 must-fix (RV-001 GAP-REPORT §7a empty, RV-002 CLAUDE.md backend folder tags missing). Fix agent next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "design",
+    "instance": "fix findings (Baseline RV-001 to RV-004)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": [
+      "docs/baseline/GAP-REPORT.md (§7a populated; §1 extended)",
+      "CLAUDE.md (backend appendix folder tags; 8 line-number corrections)",
+      "docs/baseline/REVIEW.md (§5 fix record)"
+    ],
+    "note": "All 4 findings applied. Final check round 1 next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-18T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "reviewer",
+    "instance": "final check round 1 (Baseline)",
+    "phase": "baseline",
+    "completed_on": "2026-11-18",
+    "deliverables": ["docs/baseline/REVIEW.md (§6 round 1; §9 gate ready)"],
+    "note": "PASS. RV-001 and RV-002 resolved. 0 open must-fix findings. Presenting Baseline gate to delivery lead.",
     "recorded_by": "Mohanasunder",
     "recorded_at": "2026-11-18T00:00:00Z"
   }

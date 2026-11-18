@@ -6,7 +6,7 @@
     "phase_number": null,
     "release": null,
     "hotfix_in_progress": null,
-    "next_action": "Start Baseline: run Design agent (instance 1 — backend) in Reconstruct mode on aplx-py-project-genie/"
+    "next_action": "Present Baseline gate to delivery lead for confirmation of D3, D17 charter, and gap report"
   },
   "orchestration": {
     "d2_version": "1.0",
