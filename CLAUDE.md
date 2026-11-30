@@ -268,21 +268,21 @@ Part of D17. Also load the product charter (`CLAUDE.md` in the product repositor
 
 | Purpose | Command |
 |---|---|
-| Install | `<...>` |
-| Build | `<...>` |
-| Run locally | `<...>` |
-| Unit tests | `<...>` |
-| Acceptance tests | `<...>` |
-| Contract tests (provider side) | `<...>` |
-| NFR tests (on demand) | `<...>` |
-| Characterization tests | `<...>` |
-| Full per-card suite (excludes nightly) | `<...>` |
-| Nightly suite (on demand, card branch) | `<...>` |
-| Lint | `<...>` |
-| Type check | `<...>` |
-| Security scan | `<...>` |
-| Coverage report | `<...>` |
-| Seed / reset test data | `<...>` |
+| Install | `pip install -r requirements.txt` |
+| Build | n/a (Python — no build step) |
+| Run locally | `python app.py` (reads host/port from config/consenz_config.ini; default port 8012) |
+| Unit tests | `cd aplx-py-project-genie && pytest tests/unit/` |
+| Acceptance tests | `cd aplx-py-project-genie && pytest tests/acceptance/` |
+| Contract tests (provider side) | `cd aplx-py-project-genie && pytest tests/contract/` |
+| NFR tests (on demand) | `cd aplx-py-project-genie && pytest tests/nfr/ -m nfr` |
+| Characterization tests | `cd aplx-py-project-genie && pytest tests/characterization/` |
+| Full per-card suite (excludes nightly) | `cd aplx-py-project-genie && pytest tests/ -m "not nightly" --ignore=tests/characterization` |
+| Nightly suite (on demand, card branch) | `cd aplx-py-project-genie && pytest tests/ -m nightly` |
+| Lint | `cd aplx-py-project-genie && flake8 . --max-line-length=120 --exclude=.git,__pycache__,config/` (requires `pip install flake8`; not yet in requirements.txt — gap) |
+| Type check | `cd aplx-py-project-genie && mypy app.py --ignore-missing-imports` (requires `pip install mypy`; not yet in requirements.txt — gap) |
+| Security scan | `cd aplx-py-project-genie && bandit -r . -x tests/,config/` (requires `pip install bandit`; not yet in requirements.txt — gap) |
+| Coverage report | `cd aplx-py-project-genie && pytest tests/ --cov=. --cov-report=term-missing` (requires `pip install pytest-cov`) |
+| Seed / reset test data | n/a — characterization tests are self-contained; acceptance/contract tests use pytest fixtures |
 | Deploy | Not run by agents. CI deploys accepted cards to development; humans trigger staging and production promotion. |
 
 ## Learned rules (D25, repository-specific)
@@ -417,19 +417,20 @@ Part of D17. Also load the product charter (`CLAUDE.md` in the product repositor
 
 | Purpose | Command |
 |---|---|
-| Install | `<...>` |
-| Build | `<...>` |
-| Run locally (dev server) | `<...>` |
-| Unit tests | `<...>` |
-| Acceptance tests | `<...>` |
-| Contract tests (consumer side) | `<...>` |
-| NFR tests (on demand) | `<...>` |
-| Full per-card suite (excludes nightly) | `<...>` |
-| Nightly suite (on demand, card branch) | `<...>` |
-| Lint | `<...>` |
-| Type check | `<...>` |
-| Security scan | `<...>` |
-| Coverage report | `<...>` |
+| Install | `cd aplx-react-project-genie && npm install` |
+| Build | `cd aplx-react-project-genie && npm run build` |
+| Run locally (dev server) | `cd aplx-react-project-genie && npm run dev` |
+| Unit tests | `cd aplx-react-project-genie && npm test -- --watchAll=false` |
+| Acceptance tests | `cd aplx-react-project-genie && npm test -- --testPathPattern=src/tests/acceptance/ --watchAll=false` |
+| Contract tests (consumer side) | `cd aplx-react-project-genie && npm test -- --testPathPattern=src/tests/contract/ --watchAll=false` |
+| NFR tests (on demand) | `cd aplx-react-project-genie && npm test -- --testPathPattern=src/tests/nfr/ --watchAll=false` |
+| Characterization tests | `cd aplx-react-project-genie && npm test -- --testPathPattern=src/tests/characterization/ --watchAll=false` |
+| Full per-card suite (excludes nightly) | `cd aplx-react-project-genie && npm test -- --watchAll=false` |
+| Nightly suite (on demand, card branch) | `cd aplx-react-project-genie && npm test -- --testPathPattern=nightly --watchAll=false` |
+| Lint | `cd aplx-react-project-genie && npm run lint` |
+| Type check | `cd aplx-react-project-genie && npx tsc --noEmit` |
+| Security scan | `cd aplx-react-project-genie && npm audit` |
+| Coverage report | `cd aplx-react-project-genie && npm test -- --coverage --watchAll=false` |
 | Deploy | Not run by agents. CI deploys accepted cards to development; humans trigger staging and production promotion. |
 
 ## Learned rules (D25, repository-specific)
