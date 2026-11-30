@@ -119,5 +119,64 @@
     "note": "Baseline confirmed. D3 (75 features), D10–D17, GAP-REPORT all at status:baseline. Citation sample PASS (0% failure). Next: Phase 1 or Adoption Task 0.",
     "recorded_by": "Mohanasunder",
     "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "builder",
+    "card": "TASK-000-P",
+    "phase": "build",
+    "lane": "L0",
+    "completed_on": "2026-11-30",
+    "pr": "https://github.com/Mohanasunder/Consenz-AI/pull/1",
+    "note": "Product repo journey skeleton, integration CI, D18 plan, Commands filled. AC-001–AC-006 met.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "builder",
+    "card": "TASK-000-B",
+    "phase": "build",
+    "lane": "L0",
+    "completed_on": "2026-11-30",
+    "pr": "https://github.com/ApplexusLabsPrivate/aplx-py-project-genie/pull/192",
+    "deliverables": [
+      "aplx-py-project-genie/.github/workflows/sdlc-checks.yml",
+      "aplx-py-project-genie/.github/workflows/sdlc-nightly.yml",
+      "aplx-py-project-genie/pytest.ini",
+      "aplx-py-project-genie/tests/conftest.py",
+      "aplx-py-project-genie/tests/{acceptance,contract,characterization,nfr,unit}/__init__.py",
+      "aplx-py-project-genie/tests/characterization/CH-001_project_crud.py",
+      "aplx-py-project-genie/tests/characterization/CH-002_user_auth.py",
+      "aplx-py-project-genie/tests/characterization/CH-003_plan_item_crud.py",
+      "aplx-py-project-genie/tests/characterization/CH-004_template_deliverable.py",
+      "aplx-py-project-genie/tests/characterization/CH-005_file_upload.py",
+      "docs/05-build/summaries/TASK-000-B.md (D23)",
+      "docs/05-build/tests/TASK-000-B.md (D21)"
+    ],
+    "note": "101 unit tests pass; 5 CH tests (2 pass, 8 skip — TEST_DB_URL not set); AC-001–AC-006 met. Deviations: sdlc-nightly.yml added; tests/conftest.py added; targets Dev-v1 not main.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "builder",
+    "card": "TASK-000-F",
+    "phase": "build",
+    "lane": "L0",
+    "completed_on": "2026-11-30",
+    "pr": "https://github.com/ApplexusLabsPrivate/aplx-react-project-genie/pull/174",
+    "deliverables": [
+      "aplx-react-project-genie/.github/workflows/sdlc-checks.yml",
+      "aplx-react-project-genie/jest.config.cjs (updated)",
+      "aplx-react-project-genie/src/tests/{acceptance,contract,characterization,nfr}/.gitkeep",
+      "aplx-react-project-genie/src/tests/characterization/CH-001_project_list.test.tsx",
+      "aplx-react-project-genie/src/tests/characterization/CH-002_auth_flow.test.tsx",
+      "aplx-react-project-genie/src/tests/characterization/CH-003_plan_item_view.test.tsx",
+      "docs/05-build/summaries/TASK-000-F.md (D23)"
+    ],
+    "note": "10 characterization assertions pass; 7 pre-existing failures (outside scope); AC-001–AC-005 met. Deviations: ajv-cli skipped (schemas not in standalone repo); targets Dev-v1 not main; CH-003 pins deliveryApi not PlanItem (no matching component found).",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
   }
 ]
