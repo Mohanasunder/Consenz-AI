@@ -69,7 +69,14 @@
       }
     }
   ],
-  "cards": [],
+  "lanes": [
+    {"id": "L0", "label": "Adoption Task 0", "status": "in-progress"}
+  ],
+  "cards": [
+    {"id": "TASK-000-B", "lane": "L0", "repository": "aplx-py-project-genie", "status": "in-progress", "dependencies": []},
+    {"id": "TASK-000-F", "lane": "L0", "repository": "aplx-react-project-genie", "status": "in-progress", "dependencies": []},
+    {"id": "TASK-000-P", "lane": "L0", "repository": "consenz-ai", "status": "in-progress", "dependencies": []}
+  ],
   "updated_at": "2026-11-30T00:00:00Z",
   "updated_by": "Mohanasunder"
 }
