@@ -119,5 +119,34 @@
     "note": "Baseline confirmed. D3 (75 features), D10–D17, GAP-REPORT all at status:baseline. Citation sample PASS (0% failure). Next: Phase 1 or Adoption Task 0.",
     "recorded_by": "Mohanasunder",
     "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "decision",
+    "decision": "D-005",
+    "phase": "baseline",
+    "decided_by": "Ganesan Mohanasundaram",
+    "decided_on": "2026-11-30",
+    "note": "Skip Phases 1–4; proceed to Adoption Task 0 (Option B). Subsequently reversed by D-006.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "decision",
+    "decision": "D-006",
+    "phase": "baseline",
+    "decided_by": "Ganesan Mohanasundaram",
+    "decided_on": "2026-11-30",
+    "note": "Adoption Task 0 abandoned; proceed with Phase 1 Discover & Frame. Task 0 PRs closed unmerged; branches deleted.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "phase-started",
+    "phase": "phase-1",
+    "phase_number": 1,
+    "started_on": "2026-11-30",
+    "note": "Phase 1 Discover & Frame — awaiting source material from delivery lead",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
   }
 ]
