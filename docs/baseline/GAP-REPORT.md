@@ -2,10 +2,10 @@
 id: gap-report
 title: Baseline gap report — Consenz AI
 phase: baseline
-status: draft
+status: baseline
 version: 0.1
-approved_by:
-approved_on:
+approved_by: Ganesan Mohanasundaram
+approved_on: 2026-11-30
 inputs: [D10, D11, D12, D13, D16, D17]
 mode: reconstruct
 ---
@@ -334,6 +334,7 @@ New gaps surfaced by the Discovery agent (D3) that are not already covered in §
 
 | Item confirmed or corrected by the human | Decision | By | On |
 |---|---|---|---|
-| D17 charter | pending | | |
-| This gap report | pending | | |
-| Reviewer agent citation sample (`docs/baseline/REVIEW.md`) | pending | | |
+| D17 charter (CLAUDE.md) | confirmed | Ganesan Mohanasundaram | 2026-11-30 |
+| D3 feature inventory | confirmed | Ganesan Mohanasundaram | 2026-11-30 |
+| This gap report | confirmed | Ganesan Mohanasundaram | 2026-11-30 |
+| Reviewer agent citation sample (`docs/baseline/REVIEW.md`) | confirmed | Ganesan Mohanasundaram | 2026-11-30 |

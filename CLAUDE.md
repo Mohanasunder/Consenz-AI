@@ -4,8 +4,8 @@ title: Agent charter (CLAUDE.md) — Consenz AI
 phase: baseline
 status: baseline
 version: 0.1
-approved_by:
-approved_on:
+approved_by: Ganesan Mohanasundaram
+approved_on: 2026-11-30
 inputs: [D10, D11, D12, D13, D16]
 mode: reconstruct
 ---

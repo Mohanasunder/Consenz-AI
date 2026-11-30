@@ -6,7 +6,7 @@
     "phase_number": null,
     "release": null,
     "hotfix_in_progress": null,
-    "next_action": "Present Baseline gate to delivery lead for confirmation of D3, D17 charter, and gap report"
+    "next_action": "Baseline confirmed 2026-11-30. Next: Phase 1 — Discover & Frame, or Adoption Task 0 (delivery lead decides)"
   },
   "orchestration": {
     "d2_version": "1.0",
@@ -15,8 +15,10 @@
     "pending_d2_version": null
   },
   "baseline": {
-    "status": "in-progress",
-    "adoption_mode": "incremental"
+    "status": "confirmed",
+    "adoption_mode": "incremental",
+    "confirmed_by": "Ganesan Mohanasundaram",
+    "confirmed_on": "2026-11-30"
   },
   "gates": [
     {
@@ -40,9 +42,34 @@
           {"finding": "RV-007", "d34_ref": "DEC-003"}
         ]
       }
+    },
+    {
+      "gate": "baseline",
+      "status": "approved",
+      "approved_by": "Ganesan Mohanasundaram",
+      "approved_on": "2026-11-30",
+      "documents": [
+        {"id": "D3", "version": "0.1", "status": "baseline", "path": "docs/baseline/D3-feature-inventory.md"},
+        {"id": "D10", "version": "0.1", "status": "baseline", "path": "docs/baseline/D10-architecture.md"},
+        {"id": "D11", "version": "0.1", "status": "baseline", "path": "docs/baseline/D11-adrs.md"},
+        {"id": "D12", "version": "0.1", "status": "baseline", "path": "docs/baseline/D12-data-model.md"},
+        {"id": "D13-provider", "version": "0.1", "status": "baseline", "path": "docs/baseline/D13-contracts-provider.md"},
+        {"id": "D13-consumer", "version": "0.1", "status": "baseline", "path": "docs/baseline/D13-contracts-consumer.md"},
+        {"id": "D16", "version": "0.1", "status": "baseline", "path": "docs/baseline/D16-test-strategy.md"},
+        {"id": "D17", "version": "0.1", "status": "baseline", "path": "CLAUDE.md"},
+        {"id": "GAP-REPORT", "version": "0.1", "status": "baseline", "path": "docs/baseline/GAP-REPORT.md"}
+      ],
+      "review": {
+        "report": "docs/baseline/REVIEW.md",
+        "final_check": "pass",
+        "rounds": 1,
+        "open_must_fix": 0,
+        "declined_suggestions": [],
+        "waived": []
+      }
     }
   ],
   "cards": [],
-  "updated_at": "2026-11-18T00:00:00Z",
+  "updated_at": "2026-11-30T00:00:00Z",
   "updated_by": "Mohanasunder"
 }

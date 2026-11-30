@@ -4,8 +4,8 @@ title: Architecture document — Consenz AI Backend
 phase: baseline
 status: baseline
 version: 0.1
-approved_by:
-approved_on:
+approved_by: Ganesan Mohanasundaram
+approved_on: 2026-11-30
 inputs: [D1, D2]
 mode: reconstruct
 ---

@@ -4,8 +4,8 @@ title: Architecture decision records (ADRs) — Consenz AI Backend (best-effort 
 phase: baseline
 status: baseline
 version: 0.1
-approved_by:
-approved_on:
+approved_by: Ganesan Mohanasundaram
+approved_on: 2026-11-30
 inputs: [D10]
 mode: reconstruct
 ---
