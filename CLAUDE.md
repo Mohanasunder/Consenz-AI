@@ -204,13 +204,13 @@ Filled by the Builder of Task 0 only. Later changes are proposed in D23 and appl
 
 | Purpose | Command |
 |---|---|
-| Install (backend) | `<...>` |
-| Install (frontend) | `<...>` |
-| Run backend locally | `<...>` |
-| Run frontend locally | `<...>` |
-| Journey tests | `<...>` |
-| Nightly suite (on demand, card branch) | `<...>` |
-| Integration pipeline (on demand) | `<...>` |
+| Install (backend) | `cd aplx-py-project-genie && pip install -r requirements.txt` |
+| Install (frontend) | `cd aplx-react-project-genie && npm install` |
+| Run backend locally | `cd aplx-py-project-genie && uvicorn app:app --reload` |
+| Run frontend locally | `cd aplx-react-project-genie && npm run dev` |
+| Journey tests | `cd tests/journey && python -m pytest features/ -m "not nightly"` |
+| Nightly suite (on demand, card branch) | `python -m pytest tests/journey/features/ -m nightly` |
+| Integration pipeline (on demand) | `gh workflow run integration.yml` |
 | Deploy | Not run by agents. CI deploys accepted cards to development; humans trigger staging and production promotion. |
 
 ---
