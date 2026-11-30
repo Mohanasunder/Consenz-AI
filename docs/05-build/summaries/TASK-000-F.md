@@ -6,6 +6,7 @@ repository: aplx-react-project-genie
 branch: card/TASK-000-F
 status: implemented
 date: 2026-11-30
+fix_pass: 2026-11-30
 ---
 
 # D23 — Change summary: TASK-000-F
@@ -91,7 +92,7 @@ Note: `npm ci` was not dry-run locally (requires a CI environment); `package-loc
 
 ## Deviations from the card
 
-1. **Schema validation step omitted from CI.** The card spec shows `ajv validate -s ../.methodology/schemas/test-lock.schema.json`. In a standalone checkout of `aplx-react-project-genie`, the `../.methodology/` path is not available (it lives at the product repository root, one level up). The step is replaced with a Node.js JSON parse check (`require('.sdlc/...')`). Schema validation runs in the product repository's integration pipeline which checks out both repositories. (Card brief noted this case explicitly.)
+1. **Schema validation step — resolved in fix pass.** Original D23 noted ajv validation was skipped because `../.methodology/schemas/` is unavailable in a standalone checkout. Fixed by RV-002: the `method-checks` job now checks out the product repository into `_product` and runs `npx ajv validate` against `_product/.methodology/schemas/`, then calls `sdlc-check.mjs "locks,pending"`. Deviation resolved; parity with backend CI achieved.
 
 2. **Base branch is Dev-v1 not main.** The frontend repository's default branch is `Dev-v1` (`origin/HEAD -> origin/Dev-v1`). The branch `card/TASK-000-F` was cut from `Dev-v1`. The CI workflow triggers on PRs to both `main` and `Dev-v1`. The PR targets `Dev-v1`.
 
@@ -112,6 +113,23 @@ The following test suites were failing before this card's changes (confirmed by 
 
 These are outside Files in scope and are not modified by this card. They are proposed for the gap list.
 
+## Fix pass — RV-001 and RV-002 (2026-11-30)
+
+**RV-001 fix:** `tests` job updated to mirror the backend CI two-step pattern. The job now:
+- Checks out the product repository into `_product` via `actions/checkout` with `SDLC_PRODUCT_REPO_TOKEN`.
+- Runs Jest with `continue-on-error: true` and `--json --outputFile=test-results/jest-results.json`.
+- Transforms the Jest JSON report to JUnit XML using an inline Node.js CJS script (runs with `if: always()`).
+- Calls `node _product/.methodology/ci/sdlc-check.mjs results --junit test-results --product-sdlc _product/.sdlc` to enforce pending-aware pass/fail.
+- Note: `jest-junit` is not in devDependencies; the inline transform is a gap workaround. A future card should add `jest-junit` and use `--reporters=default --reporters=jest-junit` instead.
+
+**RV-002 fix:** `method-checks` job updated to match the backend CI. The job now:
+- Checks out the product repository into `_product`.
+- Runs `npx ajv validate --spec=draft2020` for `.sdlc/test-lock.json` and `.sdlc/pending.json` against their schemas in `_product/.methodology/schemas/`.
+- Calls `node _product/.methodology/ci/sdlc-check.mjs "locks,pending"` (and `identity` on PR events).
+- Original deviation 1 (JSON parse only) is resolved.
+
+**RV-003 declined:** CH-001 and CH-002 are locked characterization tests; editing them to add invocation assertions requires the unlock procedure. Additionally, CH-002's current mock (`{ api: { post: fn } }` as a named export) does not match `authApi.ts`'s default import (`import api from '../lib/api'`), so an invocation test would fail even if the lock were lifted without also patching the mock. Deferring to the first feature card that unlocks these tests.
+
 ## Known gaps
 
 - Unit coverage rule not yet defined (gap from D16, to be agreed at first Design & Guardrail gate).
@@ -119,6 +137,7 @@ These are outside Files in scope and are not modified by this card. They are pro
 - Component-level characterization (full render with mock data) deferred to first feature card per deviation 4 above.
 - Security scan uses `npm audit` (dependency vulnerabilities only); no SAST tool (e.g. eslint-plugin-security) is currently installed. Proposed for the first Design & Guardrail gate.
 - Pre-existing test failures in forms and dashboard suites are outside this card's scope.
+- `jest-junit` not in devDependencies; pending-aware JUnit XML uses an inline Node.js transform script. A future card should add `jest-junit` as a devDependency and use `--reporters=default --reporters=jest-junit` for cleaner output.
 
 ## Files relied on (Reconstruct mode)
 
