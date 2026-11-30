@@ -2,11 +2,11 @@
   "schema_version": "1.0",
   "project": "Consenz AI",
   "current": {
-    "phase": "phase-1",
-    "phase_number": 1,
-    "release": null,
+    "phase": "phase-2",
+    "phase_number": 2,
+    "release": "R1",
     "hotfix_in_progress": null,
-    "next_action": "Phase 1 Discover & Frame — awaiting source material from delivery lead (interview notes, sponsor input, business cases)"
+    "next_action": "Phase 2 Requirements Specification — Requirements agent produces D6-D9 from approved D3-D5"
   },
   "orchestration": {
     "d2_version": "1.0",
@@ -66,6 +66,30 @@
         "open_must_fix": 0,
         "declined_suggestions": [],
         "waived": []
+      }
+    },
+    {
+      "gate": "phase-1",
+      "status": "approved",
+      "approved_by": "Ganesan Mohanasundaram",
+      "approved_on": "2026-11-30",
+      "documents": [
+        {"id": "D3", "version": "1.0", "status": "approved", "path": "docs/01-discover/product-brief.md"},
+        {"id": "D4", "version": "1.0", "status": "approved", "path": "docs/01-discover/risk-register.md"},
+        {"id": "D5", "version": "1.0", "status": "approved", "path": "docs/01-discover/product-build-plan.md"}
+      ],
+      "review": {
+        "report": "docs/01-discover/REVIEW.md",
+        "final_check": "pass",
+        "rounds": 1,
+        "open_must_fix": 0,
+        "declined_suggestions": [],
+        "gate_answers": [
+          "OQ-1: 9 consumer-only endpoints confirmed valid; §1 count of 10 was a transcription error",
+          "OQ-CT02: backend has both /send-otp and /validate-email wired; CT-02 is a missing provider contract entry, not a broken path",
+          "OQ-2: MVP scope (gap-closure only, no new user-visible feature in R1) accepted",
+          "OQ-3: credential rotation confirmed complete"
+        ]
       }
     }
   ],

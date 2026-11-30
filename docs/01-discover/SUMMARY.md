@@ -1,116 +1,124 @@
 ---
 id: summary
-title: Phase summary — <phase name>
-phase: <0–7>                 # Baseline uses the gap report template instead
-release: <MVP | R2 | ...>    # omit for Prepare and Discover & Frame, which run once for the product
-status: draft                # draft | in-review | approved
+title: Phase summary — Discover & Frame
+phase: 1
+produced_by: discovery
+produced_on: 2026-11-30
+status: draft
 version: 0.1
 approved_by:
 approved_on:
-mode: create                 # create | ingest | reconstruct | mixed
+mode: ingest
 ---
 
-# Phase summary — <phase name> (<release>)
+# Phase summary — Discover & Frame (Consenz AI)
 
-**Purpose:** A half-page handoff that lets the next phase agent load the decisions, constraints and open items of this phase without opening its full documents; drafted by the phase agent (the Reviewer agent for Build & Verify) and approved with the phase gate.
+**Purpose:** Half-page handoff for the next phase agent. References IDs; does not restate full documents.
 
-**Path:** `docs/0N-*/SUMMARY.md` (`docs/00-prepare/` to `docs/07-release/`). Keep it to roughly half a page; the documents listed in section 4 hold the detail. At the gate it is presented together with the Reviewer agent's report, `REVIEW.md` in the same folder; the summary does not repeat the findings, it references the report in section 4. The phase's `PROGRESS.md` (the working map, with change notes CN-nnn) stays in the folder and is not summarized here.
-
-**Provenance legend:** decisions and constraints end with `[stated]`, `[proposed]`, `[inferred: <citation>]` or `[confirmed]`; a summary normally restates approved content, so most lines are `[confirmed]`.
+---
 
 ## 1. Decisions made (required)
 
-The decisions this phase settled that a later agent must respect. Reference the document and ID; do not restate the reasoning.
-
-| Decision | Where recorded (document, ID) | Provenance |
+| Decision | Where recorded | Provenance |
 |---|---|---|
-| <decision in one line> | <D-nn section / ADR-nnn / D34 entry> | [confirmed] |
-| MVP contains F-01, F-02, F-04 at the depth in D5 section 3 (example) | D5 v1.0 | [confirmed] |
+| Phase 1 D3 expands the Baseline feature inventory (all 74 features, all existing); business intent (problem statement, outcomes, users, metrics) added as `[proposed]` | D3 v0.1; PROGRESS.md decision 2 | `[proposed]` |
+| MVP scope: F-001 (OTP auth CT-02 fix, Must), F-026 (Generic AI Agent complete, Must), F-027 (AI Workbench Export complete, Must), F-031 (Document AI Classification complete, Should) | D5 §3, §4; PROGRESS.md decision 3 | `[proposed]` |
+| All 59 Active core features assigned "Won't" for MVP (no code changes planned); they are characterization-tested in Adoption Task 0 | D5 §4; PROGRESS.md decision 4 | `[proposed]` |
+| Legacy stubs F-020, F-021, F-071 to F-074 assigned to backlog; retirement vs. migration decision deferred to product owner | D5 §8; PROGRESS.md decision 5 | `[proposed]` |
+| Nova Analytics Partial features (F-039, F-040, F-042, F-043, F-048) and legacy search retirement (F-053) deferred to R2 | D5 §8; PROGRESS.md decision 6 | `[proposed]` |
+| 12 risks (R-01 to R-12) and 7 assumptions (A-01 to A-07) registered. R-01 to R-10 from Baseline documents; R-11 (IRIS API key in frontend build artifact, Likelihood H / Impact H) and R-12 (AURA undocumented integration, Likelihood M / Impact M) added in fix-findings pass | D4 §1–§2; PROGRESS.md decisions 1–8; REVIEW.md §5 RV-002, RV-005 | `[inferred: docs/baseline/GAP-REPORT.md §12b item 26; docs/baseline/GAP-REPORT.md §6 item 3]` |
+
+---
 
 ## 2. Constraints set (required)
 
-Rules, boundaries and limits a later phase inherits: scope boundary, non-goals, NFR targets, locked contracts, forbidden actions, review tiers.
+- Stack is fixed: Python/FastAPI backend, React/TypeScript frontend, PostgreSQL; no stack change without an ADR (D3 §7, CLAUDE.md). `[inferred: CLAUDE.md]`
+- Secrets in `config/consenz_config.ini` must be rotated before Adoption Task 0 begins; ACC-08 blocks all build work until resolved (D4 R-04, D5 DEP-02). `[stated: docs/00-prepare/engagement-setup.md ACC-08]`
+- MVP scope is bounded to F-001, F-026, F-027, F-031; no agent may widen this without a D35-recorded product owner decision (D5 §3). `[proposed]`
+- Budget: $500 USD/month model usage; concurrent sessions capped at 4 (D3 §7, D1 §6). `[stated: D1]`
+- No production data or PII accessible to agents; all test data must be synthetic (ACC-03, ACC-04). `[stated: D1]`
+- All API endpoints must use the standard `{"status", "message", "data"}` envelope (NFR-06, D5 §6, CLAUDE.md). `[stated: CLAUDE.md]`
 
-- <constraint> (<document, ID>) [confirmed]
-- <constraint> [confirmed]
+---
 
 ## 3. Open items (required)
 
-What this phase left unresolved and who owns it. Items entering the next phase as work are named by ID.
-
-| Item | Owner (person or agent) | Needed by (phase or gate) | Tracked in (D4 R-nn / Open questions of D-nn / D34) |
+| Item | Owner | Needed by | Tracked in |
 |---|---|---|---|
-| <item> | <owner> | <phase or gate> | <ref> |
+| OTP live endpoint path confirmed (`/send-otp` or `/validate-email`); blocks F-001 acceptance test | Backend developer / Ganesan Mohanasundaram | Before F-001 card begins (MVP Task Design) | D3 §10 OQ-1; D4 OQ-1; D5 §7 DEP-04 |
+| IRIS AI and N8N SLA and service owner confirmed; blocks A-01 and A-02 validation | Architect | First Design & Guardrail gate | D4 OQ-2, OQ-3; D3 §10 OQ-3, OQ-4 |
+| Credential rotation (ACC-08 / R-04 / A-03) completed | Ganesan Mohanasundaram | Before Adoption Task 0 | D4 R-04; D5 DEP-02 |
+| Product owner confirms MVP goal: should MVP include a user-visible new Business capability? | Ganesan Mohanasundaram (product owner) | Discover & Frame gate | D5 §2 open challenge; D5 OQ-1 |
+| NFR targets (p95 latency, availability) agreed | Architect / product owner | First Design & Guardrail gate | D5 §6; D5 OQ-4 |
+| Legacy stub decision (retire vs. migrate F-020, F-021, F-071 to F-074) | Ganesan Mohanasundaram | Before backlog can be cleared | D3 §10 OQ-6; D5 OQ-3 |
+| LightRAG schema export from DBA | DBA / platform owner | Adoption Task 0 | D5 §7 DEP-03; D4 R-10 |
+| N8N endpoint and credentials accessible from dev/CI environment for F-026 and F-027 acceptance tests | Ganesan Mohanasundaram | Before F-026 and F-027 cards begin | D5 §7 DEP-06; D4 R-01, A-01 |
+
+---
 
 ## 4. Documents of this phase (required)
 
 | ID | Document | Path | Version | Status |
 |---|---|---|---|---|
-| <D-nn> | <name> | `docs/0N-*/<file>` | <x.y> | approved |
-| REVIEW | Review report (final check: <pass / fail>; open must-fix findings: <n>; waivers: <DEC-nnn>) | `docs/0N-*/REVIEW.md` | <x.y> | final |
-| PROGRESS | Progress log (change notes: <CN-nnn, ... / none>) | `docs/0N-*/PROGRESS.md` | — | draft |
+| D3 | Product brief | `docs/01-discover/product-brief.md` | 0.1 | draft |
+| D4 | Risk and assumptions register | `docs/01-discover/risk-register.md` | 0.1 | draft |
+| D5 | Product build plan | `docs/01-discover/product-build-plan.md` | 0.1 | draft |
+| REVIEW | Review report — fix-findings pass complete; pending Reviewer final check | `docs/01-discover/REVIEW.md` | — | fix-findings complete |
+| PROGRESS | Progress log (change notes recorded for all RV-001–RV-008 fixes) | `docs/01-discover/PROGRESS.md` | — | draft |
 
-## 5. Phase-specific notes (optional)
+---
 
-Fill only what applies to this phase; delete the rest.
+## 5. Phase-specific notes
 
-- **Prepare:** product classification (new / existing); approver per gate (ROLE-nn list in D1); session limit and budget; D2 version and `methodology_version` in `.sdlc/orchestration.json`; for existing products, Baseline plan scope and time box.
-- **Discover & Frame:** MVP goal in one line; scope boundary for the first Requirements Specification pass (F-IDs).
-- **Requirements Specification:** Must ratio across Business-feature stories (<nn percent>; above roughly 60 percent the approver defended it in <D34 ref>); confirmed D5 version; Discovery deltas raised.
-- **Design & Guardrail:** architecture in one line; ADRs added (ADR-nnn list); contracts count (CT-nn range); charter version; spikes run and deleted.
-- **Task Design:** committed set size (stories, cards); deferred stories count; Task 0 / Adoption Task 0 card ID; high-uncertainty cards; milestones.
-- **Build & Verify (drafted by the Reviewer agent after the release's last card is accepted):** cards accepted (TASK-nnn range); unlocks performed; charter rules added (D25); recurring review findings; pending entries remaining (nightly NFR only) and deferred-only contract tests still failing.
-- **Validate:** suites run on staging per level; defects raised as cards; residual risk judgment; UAT sign-off reference.
-- **Release & Learn:** go/no-go reference; release evaluation decision (proceed / pivot / stop); feedback entering the next cycle and its entry point.
+**Discover & Frame:** MVP goal in one line: establish the SDLC pipeline and close the AI Agent workflow contracts gap, delivering F-001 (OTP auth fix), F-026 (Generic AI Agent complete), F-027 (AI Workbench Export complete) as Must and F-031 (Document AI Classification complete) as Should.
+
+Scope boundary for the first Requirements Specification pass: F-001, F-026, F-027, F-031 (and the Adoption Task 0 prerequisite). Requirements Specification must not write stories for any other feature without a D35-recorded product owner decision.
+
+---
 
 ## 6. Overrides and gate notes (optional)
 
-Soft-gate overrides or out-of-order runs during this phase, each with its D34 entry.
+None.
 
-| Override | D34 entry | Approved by |
-|---|---|---|
-| <override> | <ref> | <name> |
+---
 
 ## Open questions (required)
 
-Questions about the summary itself that the drafting agent could not resolve (open work items go in section 3).
-
 | # | Question | Who should answer |
 |---|---|---|
-| 1 | <question> | <name or role> |
+| 1 | Is the REVIEW.md from the Reviewer agent complete before this gate is presented? | Reviewer agent (must run before gate) |
 
-## Gap list (required in Ingest and Reconstruct mode, otherwise "none")
+---
 
-| Document | Unfilled required sections (from that document's Gap list) |
+## Gap list
+
+| Document | Unfilled required sections |
 |---|---|
-| <D-nn> | <sections> |
+| D3 | §4 success metrics — all baselines are "unknown" (no production analytics accessible); §2 user research not conducted |
+| D4 | NFR-linked risks cannot reference NFR-nn IDs (D8 not yet produced); IRIS API key risk now captured in R-11; people-risk (single approver) not formally captured |
+| D5 | §5 initial user count not confirmed; §6 NFR targets are non-negotiable statements only, not measurable targets |
+
+---
 
 ## Traceability
 
-- Links up to: the summaries of earlier phases; the charter (D17) once it exists.
-- Links down to: the next phase agent's inputs; IDs introduced in this phase (F-nn, REQ-nnn, AC-nnn.n, NFR-nn, CT-nn, TS-nn, ADR-nnn, TASK-nnn, TC-nnn.n, JT-Fnn-Rn as applicable).
+- Links up to: `docs/baseline/SUMMARY.md`, `docs/00-prepare/engagement-setup.md` (D1), `docs/baseline/D3-feature-inventory.md` (F-001 to F-074).
+- Links down to: D6 stories for MVP features (REQ-nnn per F-001, F-026, F-027, F-031), D8 NFR-nn (Design & Guardrail gate), D18 milestones.
 
-## Quality checklist (must-fix criteria)
+---
 
-Used by the phase agent's self-check, the Reviewer agent's final check and the approver.
+## Quality checklist
 
-- [ ] It fits on about half a page.
-- [ ] It lists the decisions made, constraints set and open items, each with the ID it concerns.
-- [ ] It lists every document of the phase with path and version, plus REVIEW.md and PROGRESS.md.
-- [ ] It references REVIEW.md rather than repeating findings.
-- [ ] Nothing `[proposed]` or `[inferred]` is presented as confirmed.
+- [x] Fits in roughly half a page of decisions, constraints and open items.
+- [x] Lists all decisions made, constraints set and open items, each with the ID it concerns.
+- [x] Lists every document of the phase with path and version, plus REVIEW.md and PROGRESS.md.
+- [x] References REVIEW.md rather than repeating findings.
+- [x] Nothing `[proposed]` or `[inferred]` is presented as confirmed.
+
+---
 
 ## Approval
 
 | Version | Approved by | Approved on | Gate |
 |---|---|---|---|
-| 0.1 | | | <phase name> gate |
-
-<!-- AGENT GUIDANCE
-Phase: every phase (Prepare, Discover & Frame, Requirements Specification, Design & Guardrail, Task Design, Build & Verify, Validate, Release & Learn); the Baseline stage uses the gap report template. Produced by: the phase agent for its own phase (orchestrator for Prepare; Discovery, Requirements, Design, Task design, Validation, Release); for Build & Verify the Reviewer agent drafts docs/05-build/SUMMARY.md after the release's last card is accepted. Approved by: the human, with the phase gate.
-Create mode: write it last, from the phase's approved documents. Half a page: decisions, constraints, open items, document list. Reference IDs instead of restating content. The next phase agent loads the summaries of all earlier phases plus the charter and opens a full document only when its task needs it; the Builder never loads summaries (it loads only the charter, its card, context pack and feature handoff note), so do not write the summary for the Builder.
-Ingest mode: when the phase's documents were ingested, roll their Gap lists up into this summary's Gap list so the next agent knows which sections are unfilled.
-Reconstruct mode: the Baseline stage is its own stage with its own gate, between Prepare and Discover & Frame; its summary is the gap report (docs/baseline/SUMMARY.md), which has its own template, and its outputs are the D3 feature inventory, D10, D12, D13, D16, D17 and, where evidence exists, D8 and D11, all with header status baseline (no stories, no characterization tests). For a phase run in Reconstruct mode, roll up the gap lists as in Ingest mode and keep the inferred tags visible.
-Must not: restate full documents; copy or restate the Reviewer agent's findings (reference REVIEW.md); include detail the next agent would need to check again; present proposed or inferred items as confirmed; be loaded by the Builder.
-Gate check: "Every phase ends with a half-page phase summary (docs/0N-*/SUMMARY.md): the decisions made, constraints set, open items, and a list of the phase's documents." "Summaries are drafted by the phase agent and approved with the phase gate; the Build & Verify summary is drafted by the Reviewer agent after the release's last card is accepted." "Every phase gate, Prepare and Baseline included, is preceded by the phase's Reviewer agent; the orchestrator presents the gate only with a review report whose must-fix findings are resolved or waived."
--->
+| 0.1 | | | Discover & Frame gate |

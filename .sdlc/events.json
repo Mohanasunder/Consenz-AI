@@ -145,7 +145,96 @@
     "phase": "phase-1",
     "phase_number": 1,
     "started_on": "2026-11-30",
-    "note": "Phase 1 Discover & Frame — awaiting source material from delivery lead",
+    "note": "Phase 1 Discover & Frame — Discovery agent running from Baseline documents",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "discovery",
+    "instance": "1 (Phase 1 Discover & Frame — produce)",
+    "phase": "phase-1",
+    "completed_on": "2026-11-30",
+    "deliverables": [
+      "docs/01-discover/product-brief.md (D3 v0.1)",
+      "docs/01-discover/risk-register.md (D4 v0.1)",
+      "docs/01-discover/product-build-plan.md (D5 v0.1)",
+      "docs/01-discover/PROGRESS.md",
+      "docs/01-discover/SUMMARY.md"
+    ],
+    "note": "74 features F-001–F-074 assigned; 5 outcomes O-01–O-05; 10 risks R-01–R-10; MVP = F-001+F-026+F-027+F-031 (Partial features closing contract gaps). 5 open questions for delivery lead. Reviewer next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "reviewer",
+    "instance": "review pass 1 (Phase 1 Discover & Frame)",
+    "phase": "phase-1",
+    "completed_on": "2026-11-30",
+    "deliverables": ["docs/01-discover/REVIEW.md (sections 1–4, 7–9)"],
+    "verdict": "fail",
+    "must_fix": 2,
+    "could_improve": 6,
+    "note": "RV-001: D3 O-03 and O-05 have no success metrics. RV-002: D4 missing IRIS AI API key frontend risk (from GAP-REPORT §12b). Citation sample 5% fail rate (within tolerance). Discovery fix pass next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "discovery",
+    "instance": "fix findings (Phase 1 RV-001 to RV-008)",
+    "phase": "phase-1",
+    "completed_on": "2026-11-30",
+    "deliverables": [
+      "docs/01-discover/product-brief.md (M-06, M-07 added; M-03 count corrected to 9; multi-tenant citation fixed)",
+      "docs/01-discover/risk-register.md (R-11 IRIS key, R-12 AURA added)",
+      "docs/01-discover/product-build-plan.md (DEP-05 citation fixed; DEP-06 added; criterion 2 count corrected)",
+      "docs/01-discover/REVIEW.md (§5 fix record complete)",
+      "docs/01-discover/PROGRESS.md (updated)",
+      "docs/01-discover/SUMMARY.md (updated)"
+    ],
+    "note": "RV-001 and RV-002 fixed; RV-003 to RV-008 applied. 2 open questions remain for delivery lead: endpoint count reconciliation (GAP-REPORT §1 says 10, §7a says 9); MVP user-visible value. Final-check round 1 next.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "agent-completed",
+    "agent": "reviewer",
+    "instance": "final check round 1 (Phase 1 Discover & Frame)",
+    "phase": "phase-1",
+    "completed_on": "2026-11-30",
+    "deliverables": ["docs/01-discover/REVIEW.md (§6 round 1; status: final)"],
+    "verdict": "pass",
+    "must_fix": 0,
+    "note": "RV-001 and RV-002 confirmed resolved. All 6 could-improve verified applied. 0 new issues. Gate ready for delivery lead approval.",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "phase-gate",
+    "gate": "phase-1",
+    "phase": "phase-1",
+    "approved_by": "Ganesan Mohanasundaram",
+    "approved_on": "2026-11-30",
+    "documents": ["D3 v1.0", "D4 v1.0", "D5 v1.0"],
+    "gate_answers": {
+      "OQ-1": "9 consumer-only endpoints confirmed valid; GAP-REPORT §1 count of 10 was a transcription error",
+      "OQ-CT02": "Backend has both /send-otp and /validate-email; CT-02 is a missing provider contract entry",
+      "OQ-2": "MVP gap-closure scope accepted; no new user-visible feature in R1",
+      "OQ-3": "Credential rotation confirmed complete (ACC-08)"
+    },
+    "next_phase": "phase-2",
+    "recorded_by": "Mohanasunder",
+    "recorded_at": "2026-11-30T00:00:00Z"
+  },
+  {
+    "event": "phase-started",
+    "phase": "phase-2",
+    "phase_number": 2,
+    "release": "R1",
+    "started_on": "2026-11-30",
+    "note": "Phase 2 Requirements Specification — Requirements agent produces D6-D9",
     "recorded_by": "Mohanasunder",
     "recorded_at": "2026-11-30T00:00:00Z"
   }
